@@ -2,7 +2,7 @@
 
 The brief: a Unity 6000.3.26 test project. A main screen with 5 buttons, a popup that shows 3 daily tasks
 picked at random from a list, each with a coin reward the player collects once the task is done, and a
-bonus (the "streak reward") once all 3 are collected. The list of tasks and rewards lives in one settings
+bonus (the "streak reward") once all 3 rewards are collected. The list of tasks and rewards lives in one settings
 file that can be changed without touching code. Plain look is fine. A README must say how to run it and
 which scripts AI wrote.
 
@@ -77,17 +77,17 @@ Goal: one ScriptableObject that holds the task pool and the streak reward, edita
 
 Goal: all the rules, with no screen yet, proven by tests.
 
-- `DailyTaskState`: `InProgress → Completed → Collected`.
-- `StreakState`: `Locked → Available → Collected` (Available once all 3 tasks are Collected).
+- `DailyTaskState`: `InProgress → Completed → RewardCollected`.
+- `StreakState`: `Locked → RewardAvailable → RewardCollected` (RewardAvailable once all 3 task rewards are collected).
 - `DailyTasksService` (plain C#, takes the config and a `System.Random` so tests can fix the dice):
   - `Reset()` — picks 3 different tasks at random from the pool, all InProgress, streak Locked.
-  - `CompleteTask(index)`, `CollectTask(index)`, `CollectStreak()` — each returns true/false and ignores
-    wrong-order calls (collecting an unfinished task, completing twice, etc.).
+  - `CompleteTask(task)`, `CollectReward(task)`, `CollectStreakReward()` — each returns true/false and ignores
+    wrong-order calls (collecting the reward of an unfinished task, completing twice, etc.).
   - A `Changed` event fired after every real change, so screens redraw.
   - Read-only list of the 3 current tasks + streak state.
 - Edit-mode tests (Unity Test Framework): 3 distinct tasks picked; reset gives new picks and clears
-  progress; each state step; wrong-order calls rejected; streak unlocks only after all 3 collected;
-  streak collect only once; pool smaller than 3 handled with a clear error.
+  progress; each state step; wrong-order calls rejected; streak reward unlocks only after all 3 rewards are collected;
+  streak reward collected only once; pool smaller than 3 handled with a clear error.
 - Run tests from the command line (`unity-pipeline` skill), all green. Commit and push.
 
 ## Task 4 — Layout on a design board (Figma) — can run alongside Tasks 2–3
@@ -98,7 +98,7 @@ Goal: the owner picks the look before any screen is built.
   (a) the main screen with its 5 buttons and (b) the popup: 3 task rows (description, reward, status,
   button that reads Collect when ready) and the streak row underneath.
 - Portrait phone layout, one clean font, one accent colour, clear difference between "in progress",
-  "ready to collect" and "collected".
+  "reward ready to collect" and "reward collected".
 - Owner picks one. Write the chosen sizes, colours and spacing into `docs/UI_SPEC.md`. Commit and push.
 
 ## Task 5 — Screens (uGUI) wired to the logic — needs Tasks 3 and 4
@@ -111,7 +111,7 @@ Goal: everything in the brief works in the scene.
   hands it to the screens. The only place things get wired.
 - Main screen: Open Popup, Reset Daily Tasks, Complete Task 1/2/3.
 - `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward, status; Collect button only
-  clickable when Completed; streak row shows reward and is collectable only when Available; close button.
+  clickable when Completed; streak row shows reward and is collectable only when RewardAvailable; close button.
   Redraws on the service's `Changed` event (unsubscribes on disable).
 - Popup can stay open while main-screen buttons are pressed, or the Complete buttons stay reachable —
   either way the popup must update live.
@@ -122,7 +122,7 @@ Goal: everything in the brief works in the scene.
 
 Goal: ready to hand in.
 
-- Run our `validate-feature` skill: film the full flow (open, complete 3, collect 3, collect streak,
+- Run our `validate-feature` skill: film the full flow (open, complete 3, collect 3 rewards, collect streak reward,
   reset), check every frame, fix, repeat until clean, with an independent helper's look.
 - Fresh clone into a temp folder, open in 6000.3.26, play the scene: works with no errors. Delete the temp
   clone afterwards.

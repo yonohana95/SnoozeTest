@@ -1,42 +1,33 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SnoozeTest.DailyTasks;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Random = System.Random;
 
 namespace SnoozeTest.Tests
 {
     public class DailyTasksServiceTests
     {
-        private readonly List<LiveOpsConfig> _created = new List<LiveOpsConfig>();
+        private const int DefaultPoolSize = 8;
+        private const int DefaultSeed = 1234;
+
+        private readonly List<ScriptableObject> _created = new List<ScriptableObject>();
+        private RewardType _coins;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _coins = MakeRewardType("coins");
+        }
 
         [TearDown]
         public void TearDown()
         {
-            foreach (LiveOpsConfig config in _created)
-                UnityEngine.Object.DestroyImmediate(config);
-            _created.Clear();
+            DestroyEverythingCreated();
         }
-
-        private LiveOpsConfig MakeConfig(int poolSize, int tasksPerDay = 3, int streakReward = 200)
-        {
-            var config = ScriptableObject.CreateInstance<LiveOpsConfig>();
-            config.name = "TestConfig";
-            config.tasksPerDay = tasksPerDay;
-            config.streakReward = streakReward;
-            for (int i = 0; i < poolSize; i++)
-                config.taskPool.Add(new TaskDefinition($"task_{i}", $"Task number {i}", 10 * (i + 1)));
-            _created.Add(config);
-            return config;
-        }
-
-        private DailyTasksService MakeService(int poolSize = 8, int seed = 1234) =>
-            new DailyTasksService(MakeConfig(poolSize), new Random(seed));
-
-        private static string Picks(DailyTasksService service) =>
-            string.Join(",", service.Tasks.Select(t => t.Id));
 
         // --- Picking ---
 
@@ -46,8 +37,8 @@ namespace SnoozeTest.Tests
             var service = MakeService();
 
             Assert.AreEqual(3, service.Tasks.Count);
-            Assert.AreEqual(3, service.Tasks.Select(t => t.Id).Distinct().Count());
-            Assert.IsTrue(service.Tasks.All(t => t.State == DailyTaskState.InProgress));
+            AssertPicksAreAllDifferent(service);
+            AssertAllTasksAre(service, DailyTaskState.InProgress);
             Assert.AreEqual(StreakState.Locked, service.StreakState);
         }
 
@@ -55,37 +46,53 @@ namespace SnoozeTest.Tests
         public void Picks_are_always_distinct_across_many_seeds()
         {
             for (int seed = 0; seed < 200; seed++)
-            {
-                var service = MakeService(poolSize: 4, seed: seed);
-                Assert.AreEqual(3, service.Tasks.Select(t => t.Id).Distinct().Count(), $"seed {seed}");
-            }
+                AssertPicksAreAllDifferent(MakeService(poolSize: 4, seed: seed), $"seed {seed}");
         }
 
         [Test]
         public void Picks_come_from_the_pool_with_their_rewards()
         {
-            var config = MakeConfig(8);
+            var config = MakeConfig(DefaultPoolSize);
             var service = new DailyTasksService(config, new Random(7));
 
             foreach (DailyTask task in service.Tasks)
             {
-                TaskDefinition source = config.taskPool.Single(d => d.id == task.Id);
-                Assert.AreEqual(source.description, task.Description);
-                Assert.AreEqual(source.coinReward, task.CoinReward);
+                TaskDefinition source = config.TaskPool.Single(d => d.Description == task.Description);
+                Assert.AreSame(source.Reward.Type, task.Reward.Type);
+                Assert.AreEqual(source.Reward.Amount, task.Reward.Amount);
             }
         }
 
         [Test]
         public void Same_seed_gives_same_picks()
         {
-            Assert.AreEqual(Picks(MakeService(seed: 42)), Picks(MakeService(seed: 42)));
+            Assert.AreEqual(PickedDescriptions(MakeService(seed: 42)), PickedDescriptions(MakeService(seed: 42)));
         }
 
         [Test]
         public void Pool_of_exactly_three_picks_all_three()
         {
-            var service = MakeService(poolSize: 3);
-            CollectionAssert.AreEquivalent(new[] { "task_0", "task_1", "task_2" }, service.Tasks.Select(t => t.Id));
+            AssertPickedExactly(MakeService(poolSize: 3), "Task number 0", "Task number 1", "Task number 2");
+        }
+
+        [Test]
+        public void Empty_entries_in_the_pool_are_skipped_quietly()
+        {
+            var config = MakeConfig(3);
+            TestSettings.TaskListOf(config).Insert(1, null);
+
+            var service = new DailyTasksService(config, new Random(1));
+
+            AssertPickedExactly(service, "Task number 0", "Task number 1", "Task number 2");
+        }
+
+        [Test]
+        public void Missing_random_number_source_still_picks_tasks()
+        {
+            var service = new DailyTasksService(MakeConfig(DefaultPoolSize), null);
+
+            Assert.AreEqual(3, service.Tasks.Count);
+            AssertPicksAreAllDifferent(service);
         }
 
         // --- Reset ---
@@ -94,30 +101,26 @@ namespace SnoozeTest.Tests
         public void Reset_gives_new_picks()
         {
             var service = MakeService();
-            var seen = new HashSet<string> { Picks(service) };
+            var seen = new HashSet<string> { PickedDescriptions(service) };
             for (int i = 0; i < 10; i++)
             {
                 service.Reset();
-                seen.Add(Picks(service));
+                seen.Add(PickedDescriptions(service));
             }
             Assert.Greater(seen.Count, 1, "Ten resets never changed the picked tasks.");
         }
 
         [Test]
-        public void Reset_clears_all_progress_and_relocks_streak()
+        public void Reset_clears_all_progress_and_relocks_streak_reward()
         {
             var service = MakeService();
-            for (int i = 0; i < 3; i++)
-            {
-                service.CompleteTask(i);
-                service.CollectTask(i);
-            }
-            service.CollectStreak();
+            CompleteAndCollectEveryReward(service);
+            service.CollectStreakReward();
 
             service.Reset();
 
             Assert.AreEqual(3, service.Tasks.Count);
-            Assert.IsTrue(service.Tasks.All(t => t.State == DailyTaskState.InProgress));
+            AssertAllTasksAre(service, DailyTaskState.InProgress);
             Assert.AreEqual(StreakState.Locked, service.StreakState);
         }
 
@@ -127,28 +130,29 @@ namespace SnoozeTest.Tests
         public void CompleteTask_moves_InProgress_to_Completed()
         {
             var service = MakeService();
-            Assert.IsTrue(service.CompleteTask(1));
+            Assert.IsTrue(service.CompleteTask(service.Tasks[1]));
             Assert.AreEqual(DailyTaskState.Completed, service.Tasks[1].State);
             Assert.AreEqual(DailyTaskState.InProgress, service.Tasks[0].State);
             Assert.AreEqual(DailyTaskState.InProgress, service.Tasks[2].State);
         }
 
         [Test]
-        public void CollectTask_moves_Completed_to_Collected()
+        public void CollectReward_moves_Completed_to_RewardCollected()
         {
             var service = MakeService();
-            service.CompleteTask(0);
-            Assert.IsTrue(service.CollectTask(0));
-            Assert.AreEqual(DailyTaskState.Collected, service.Tasks[0].State);
+            DailyTask task = service.Tasks[0];
+            service.CompleteTask(task);
+            Assert.IsTrue(service.CollectReward(task));
+            Assert.AreEqual(DailyTaskState.RewardCollected, task.State);
         }
 
         // --- Wrong-order calls ---
 
         [Test]
-        public void Collecting_an_unfinished_task_is_rejected()
+        public void Collecting_the_reward_of_an_unfinished_task_is_rejected()
         {
             var service = MakeService();
-            Assert.IsFalse(service.CollectTask(0));
+            Assert.IsFalse(service.CollectReward(service.Tasks[0]));
             Assert.AreEqual(DailyTaskState.InProgress, service.Tasks[0].State);
         }
 
@@ -156,81 +160,95 @@ namespace SnoozeTest.Tests
         public void Completing_twice_is_rejected()
         {
             var service = MakeService();
-            service.CompleteTask(0);
-            Assert.IsFalse(service.CompleteTask(0));
+            service.CompleteTask(service.Tasks[0]);
+            Assert.IsFalse(service.CompleteTask(service.Tasks[0]));
             Assert.AreEqual(DailyTaskState.Completed, service.Tasks[0].State);
         }
 
         [Test]
-        public void Collecting_twice_is_rejected()
+        public void Collecting_a_reward_twice_is_rejected()
         {
             var service = MakeService();
-            service.CompleteTask(0);
-            service.CollectTask(0);
-            Assert.IsFalse(service.CollectTask(0));
-            Assert.AreEqual(DailyTaskState.Collected, service.Tasks[0].State);
+            CompleteAndCollectReward(service, service.Tasks[0]);
+            Assert.IsFalse(service.CollectReward(service.Tasks[0]));
+            Assert.AreEqual(DailyTaskState.RewardCollected, service.Tasks[0].State);
         }
 
         [Test]
-        public void Completing_a_collected_task_is_rejected()
+        public void Completing_a_task_whose_reward_is_collected_is_rejected()
         {
             var service = MakeService();
-            service.CompleteTask(0);
-            service.CollectTask(0);
-            Assert.IsFalse(service.CompleteTask(0));
-            Assert.AreEqual(DailyTaskState.Collected, service.Tasks[0].State);
-        }
-
-        [TestCase(-1)]
-        [TestCase(3)]
-        [TestCase(99)]
-        public void Bad_index_is_rejected(int index)
-        {
-            var service = MakeService();
-            Assert.IsFalse(service.CompleteTask(index));
-            Assert.IsFalse(service.CollectTask(index));
-        }
-
-        // --- Streak ---
-
-        [Test]
-        public void Streak_stays_locked_until_all_three_are_collected()
-        {
-            var service = MakeService();
-            for (int i = 0; i < 3; i++)
-                service.CompleteTask(i);
-            Assert.AreEqual(StreakState.Locked, service.StreakState, "all completed but none collected");
-
-            service.CollectTask(0);
-            service.CollectTask(1);
-            Assert.AreEqual(StreakState.Locked, service.StreakState, "two of three collected");
-            Assert.IsFalse(service.CollectStreak());
-
-            service.CollectTask(2);
-            Assert.AreEqual(StreakState.Available, service.StreakState);
+            CompleteAndCollectReward(service, service.Tasks[0]);
+            Assert.IsFalse(service.CompleteTask(service.Tasks[0]));
+            Assert.AreEqual(DailyTaskState.RewardCollected, service.Tasks[0].State);
         }
 
         [Test]
-        public void Streak_can_be_collected_only_once()
+        public void Missing_task_is_rejected()
         {
             var service = MakeService();
-            for (int i = 0; i < 3; i++)
-            {
-                service.CompleteTask(i);
-                service.CollectTask(i);
-            }
+            Assert.IsFalse(service.CompleteTask(null));
+            Assert.IsFalse(service.CollectReward(null));
+        }
 
-            Assert.IsTrue(service.CollectStreak());
-            Assert.AreEqual(StreakState.Collected, service.StreakState);
-            Assert.IsFalse(service.CollectStreak());
-            Assert.AreEqual(StreakState.Collected, service.StreakState);
+        [Test]
+        public void Task_from_before_a_reset_is_rejected()
+        {
+            var service = MakeService();
+            DailyTask yesterdays = service.Tasks[0];
+            service.Reset();
+
+            Assert.IsFalse(service.CompleteTask(yesterdays));
+            AssertAllTasksAre(service, DailyTaskState.InProgress);
+        }
+
+        [Test]
+        public void Task_from_another_service_is_rejected()
+        {
+            var service = MakeService();
+            var other = MakeService(seed: 99);
+
+            Assert.IsFalse(service.CompleteTask(other.Tasks[0]));
+            AssertAllTasksAre(service, DailyTaskState.InProgress);
+            AssertAllTasksAre(other, DailyTaskState.InProgress);
+        }
+
+        // --- Streak reward ---
+
+        [Test]
+        public void Streak_reward_stays_locked_until_all_three_task_rewards_are_collected()
+        {
+            var service = MakeService();
+            CompleteEveryTask(service);
+            Assert.AreEqual(StreakState.Locked, service.StreakState, "all completed but no reward collected");
+
+            service.CollectReward(service.Tasks[0]);
+            service.CollectReward(service.Tasks[1]);
+            Assert.AreEqual(StreakState.Locked, service.StreakState, "two of three rewards collected");
+            Assert.IsFalse(service.CollectStreakReward());
+
+            service.CollectReward(service.Tasks[2]);
+            Assert.AreEqual(StreakState.RewardAvailable, service.StreakState);
+        }
+
+        [Test]
+        public void Streak_reward_can_be_collected_only_once()
+        {
+            var service = MakeService();
+            CompleteAndCollectEveryReward(service);
+
+            Assert.IsTrue(service.CollectStreakReward());
+            Assert.AreEqual(StreakState.RewardCollected, service.StreakState);
+            Assert.IsFalse(service.CollectStreakReward());
+            Assert.AreEqual(StreakState.RewardCollected, service.StreakState);
         }
 
         [Test]
         public void Streak_reward_comes_from_the_settings()
         {
-            var service = new DailyTasksService(MakeConfig(8, streakReward: 321), new Random(1));
-            Assert.AreEqual(321, service.StreakReward);
+            var service = new DailyTasksService(MakeConfig(DefaultPoolSize, streakRewardAmount: 321), new Random(1));
+            Assert.AreSame(_coins, service.StreakReward.Type);
+            Assert.AreEqual(321, service.StreakReward.Amount);
         }
 
         // --- Changed event ---
@@ -242,56 +260,119 @@ namespace SnoozeTest.Tests
             int fired = 0;
             service.Changed += () => fired++;
 
-            service.CollectTask(0);      // rejected
-            service.CollectStreak();     // rejected
+            service.CollectReward(service.Tasks[0]);   // rejected
+            service.CollectStreakReward();             // rejected
             Assert.AreEqual(0, fired);
 
-            service.CompleteTask(0);
+            service.CompleteTask(service.Tasks[0]);
             Assert.AreEqual(1, fired);
-            service.CompleteTask(0);     // rejected
+            service.CompleteTask(service.Tasks[0]);    // rejected
             Assert.AreEqual(1, fired);
-            service.CollectTask(0);
+            service.CollectReward(service.Tasks[0]);
             Assert.AreEqual(2, fired);
 
-            for (int i = 1; i < 3; i++)
-            {
-                service.CompleteTask(i);
-                service.CollectTask(i);
-            }
+            CompleteAndCollectReward(service, service.Tasks[1]);
+            CompleteAndCollectReward(service, service.Tasks[2]);
             Assert.AreEqual(6, fired);
-            service.CollectStreak();
+            service.CollectStreakReward();
             Assert.AreEqual(7, fired);
 
             service.Reset();
             Assert.AreEqual(8, fired);
         }
 
-        // --- Bad settings ---
-
-        [TestCase(0)]
-        [TestCase(2)]
-        public void Pool_smaller_than_tasks_per_day_throws_a_clear_error(int poolSize)
-        {
-            var config = MakeConfig(poolSize);
-            var error = Assert.Throws<InvalidOperationException>(() => new DailyTasksService(config, new Random(1)));
-            StringAssert.Contains($"{poolSize} task(s)", error.Message);
-            StringAssert.Contains("3 are picked each day", error.Message);
-        }
+        // --- Bad settings: one console line, never a crash ---
 
         [Test]
-        public void Empty_entries_in_the_pool_are_skipped()
+        public void Pool_smaller_than_tasks_per_day_picks_what_it_has_and_warns()
         {
-            var config = MakeConfig(3);
-            config.taskPool.Insert(1, null);
+            var config = MakeConfig(poolSize: 2);
+            ExpectConsole(LogType.Warning, "'TestConfig' has 2 task(s) but 3 are picked each day, so today has 2.");
+
             var service = new DailyTasksService(config, new Random(1));
-            Assert.IsTrue(service.Tasks.All(t => t.Definition != null));
+
+            AssertPickedExactly(service, "Task number 0", "Task number 1");
+            AssertAllTasksAre(service, DailyTaskState.InProgress);
         }
 
         [Test]
-        public void Missing_config_or_random_throws()
+        public void Missing_settings_file_gives_an_error_and_an_empty_day()
         {
-            Assert.Throws<ArgumentNullException>(() => new DailyTasksService(null, new Random(1)));
-            Assert.Throws<ArgumentNullException>(() => new DailyTasksService(MakeConfig(8), null));
+            ExpectConsole(LogType.Error, "No settings file is assigned, so today has no tasks.");
+            var service = new DailyTasksService(null, new Random(1));
+
+            Assert.AreEqual(0, service.Tasks.Count);
+            Assert.AreEqual(StreakState.Locked, service.StreakState);
+            Assert.AreEqual(0, service.StreakReward.Amount);
+            Assert.IsFalse(service.CollectStreakReward());
         }
+
+        // --- Helpers: making test settings ---
+
+        private RewardType MakeRewardType(string displayName) =>
+            Remember(TestSettings.MakeRewardType(displayName));
+
+        private LiveOpsConfig MakeConfig(int poolSize, int tasksPerDay = 3, int streakRewardAmount = 200) =>
+            Remember(TestSettings.MakeConfig(tasksPerDay, TestSettings.MakeReward(_coins, streakRewardAmount), NumberedTasks(poolSize)));
+
+        private IEnumerable<TaskDefinition> NumberedTasks(int count)
+        {
+            for (int i = 0; i < count; i++)
+                yield return TestSettings.MakeTask($"task_{i}", $"Task number {i}", TestSettings.MakeReward(_coins, 10 * (i + 1)));
+        }
+
+        private DailyTasksService MakeService(int poolSize = DefaultPoolSize, int seed = DefaultSeed) =>
+            new DailyTasksService(MakeConfig(poolSize), new Random(seed));
+
+        private T Remember<T>(T asset) where T : ScriptableObject
+        {
+            _created.Add(asset);
+            return asset;
+        }
+
+        private void DestroyEverythingCreated()
+        {
+            foreach (ScriptableObject asset in _created)
+                Object.DestroyImmediate(asset);
+            _created.Clear();
+        }
+
+        // --- Helpers: moving tasks along ---
+
+        private static void CompleteAndCollectReward(DailyTasksService service, DailyTask task)
+        {
+            service.CompleteTask(task);
+            service.CollectReward(task);
+        }
+
+        private static void CompleteEveryTask(DailyTasksService service)
+        {
+            foreach (DailyTask task in service.Tasks)
+                service.CompleteTask(task);
+        }
+
+        private static void CompleteAndCollectEveryReward(DailyTasksService service)
+        {
+            foreach (DailyTask task in service.Tasks)
+                CompleteAndCollectReward(service, task);
+        }
+
+        // --- Helpers: checking ---
+
+        private static string PickedDescriptions(DailyTasksService service) =>
+            string.Join(",", service.Tasks.Select(t => t.Description));
+
+        private static void AssertPickedExactly(DailyTasksService service, params string[] descriptions) =>
+            CollectionAssert.AreEquivalent(descriptions, service.Tasks.Select(t => t.Description));
+
+        private static void AssertPicksAreAllDifferent(DailyTasksService service, string because = null) =>
+            Assert.AreEqual(service.Tasks.Count, service.Tasks.Select(t => t.Description).Distinct().Count(), because);
+
+        private static void AssertAllTasksAre(DailyTasksService service, DailyTaskState state) =>
+            Assert.IsTrue(service.Tasks.All(t => t.State == state), $"Not every task is {state}.");
+
+        /// <summary>Tells the test framework this console line is coming, and fails the test if it never does.</summary>
+        private static void ExpectConsole(LogType type, string piece) =>
+            LogAssert.Expect(type, new Regex(Regex.Escape(piece)));
     }
 }

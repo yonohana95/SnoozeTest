@@ -15,27 +15,45 @@ MonoBehaviour:
   taskPool:
   - id: win_matches
     description: Win 3 matches
-    coinReward: 50
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 50
   - id: play_games
     description: Play 5 games
-    coinReward: 30
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 30
   - id: collect_stars
     description: Collect 20 stars
-    coinReward: 40
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 40
   - id: use_boosters
     description: Use 2 boosters
-    coinReward: 25
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 25
   - id: perfect_round
     description: Finish a round without a mistake
-    coinReward: 75
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 75
   - id: spin_wheel
     description: Spin the lucky wheel
-    coinReward: 20
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 20
   - id: invite_friend
     description: Invite a friend
-    coinReward: 100
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 100
   - id: daily_login
     description: Log in today
-    coinReward: 10
+    reward:
+      type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+      amount: 10
   tasksPerDay: 3
-  streakReward: 200
+  streakReward:
+    type: {fileID: 11400000, guid: 5653482d47443492bbc89146b68c5ef6, type: 2}
+    amount: 200

@@ -5,62 +5,107 @@ namespace SnoozeTest.DailyTasks
 {
     /// <summary>
     /// The settings file: the pool of tasks the game picks from each day, how many it picks,
-    /// and the bonus paid once all of the day's tasks are collected. Edit it in the Inspector.
+    /// and the bonus paid once the rewards of all the day's tasks are collected. Edit it in the Inspector.
     /// </summary>
     [CreateAssetMenu(fileName = "LiveOpsConfig", menuName = "SnoozeTest/LiveOps Config")]
     public class LiveOpsConfig : ScriptableObject
     {
         [Tooltip("Every task the game may offer. The daily tasks are picked from here at random.")]
-        public List<TaskDefinition> taskPool = new List<TaskDefinition>();
+        [SerializeField] private List<TaskDefinition> taskPool = new List<TaskDefinition>();
 
         [Tooltip("How many different tasks are picked each day.")]
         [Min(1)]
-        public int tasksPerDay = 3;
+        [SerializeField] private int tasksPerDay = 3;
 
-        [Tooltip("Bonus coins once all of the day's tasks are collected.")]
-        public int streakReward = 200;
+        [Tooltip("Bonus paid once the rewards of all the day's tasks are collected.")]
+        [SerializeField] private Reward streakReward;
+
+        public IReadOnlyList<TaskDefinition> TaskPool => taskPool;
+        public int TasksPerDay => tasksPerDay;
+        public Reward StreakReward => streakReward;
+
+        /// <summary>Runs in the Editor whenever the settings file is loaded or changed; warns about every problem.</summary>
+        private void OnValidate()
+        {
+            ReportProblems(FindSettingsProblems());
+        }
 
         /// <summary>Returns a plain-English line for every problem in the settings; empty when all is fine.</summary>
-        public List<string> Validate()
+        private List<string> FindSettingsProblems()
         {
             var problems = new List<string>();
-            int count = taskPool == null ? 0 : taskPool.Count;
-
-            if (tasksPerDay < 1)
-                problems.Add($"Tasks per day is {tasksPerDay}; it must be at least 1.");
-            if (count < tasksPerDay)
-                problems.Add($"The task pool has {count} task(s) but {tasksPerDay} are picked each day. Add more tasks.");
-            if (streakReward <= 0)
-                problems.Add($"Streak reward is {streakReward}; it must be more than 0.");
-
-            if (taskPool == null)
-                return problems;
-
-            var seenIds = new HashSet<string>();
-            for (int i = 0; i < taskPool.Count; i++)
-            {
-                TaskDefinition task = taskPool[i];
-                string label = $"Task {i + 1}";
-                if (task == null)
-                {
-                    problems.Add($"{label} is empty.");
-                    continue;
-                }
-                if (string.IsNullOrWhiteSpace(task.id))
-                    problems.Add($"{label} has no id.");
-                else if (!seenIds.Add(task.id))
-                    problems.Add($"{label} uses the id \"{task.id}\", which another task already uses.");
-                if (string.IsNullOrWhiteSpace(task.description))
-                    problems.Add($"{label} (\"{task.id}\") has no description.");
-                if (task.coinReward <= 0)
-                    problems.Add($"{label} (\"{task.id}\") pays {task.coinReward} coins; it must pay more than 0.");
-            }
+            CheckTasksPerDayIsAtLeastOne(problems);
+            CheckPoolIsBigEnough(problems);
+            CheckStreakReward(problems);
+            CheckEachTask(problems);
             return problems;
         }
 
-        private void OnValidate()
+        private void CheckTasksPerDayIsAtLeastOne(List<string> problems)
         {
-            foreach (string problem in Validate())
+            if (tasksPerDay < 1)
+                problems.Add($"Tasks per day is {tasksPerDay}; it must be at least 1.");
+        }
+
+        private void CheckPoolIsBigEnough(List<string> problems)
+        {
+            int poolSize = taskPool == null ? 0 : taskPool.Count;
+            if (poolSize < tasksPerDay)
+                problems.Add($"The task pool has {poolSize} task(s) but {tasksPerDay} are picked each day. Add more tasks.");
+        }
+
+        private void CheckStreakReward(List<string> problems)
+        {
+            CheckReward(streakReward, "The streak reward", problems);
+        }
+
+        private void CheckEachTask(List<string> problems)
+        {
+            if (taskPool == null)
+                return;
+
+            var idsSeenSoFar = new HashSet<string>();
+            for (int i = 0; i < taskPool.Count; i++)
+                CheckOneTask(taskPool[i], $"Task {i + 1}", idsSeenSoFar, problems);
+        }
+
+        private static void CheckOneTask(TaskDefinition task, string label, HashSet<string> idsSeenSoFar, List<string> problems)
+        {
+            if (task == null)
+            {
+                problems.Add($"{label} is empty.");
+                return;
+            }
+            CheckTaskId(task, label, idsSeenSoFar, problems);
+            CheckTaskDescription(task, label, problems);
+            CheckReward(task.Reward, $"{label} (\"{task.Id}\")", problems);
+        }
+
+        private static void CheckTaskId(TaskDefinition task, string label, HashSet<string> idsSeenSoFar, List<string> problems)
+        {
+            if (string.IsNullOrWhiteSpace(task.Id))
+                problems.Add($"{label} has no id.");
+            else if (!idsSeenSoFar.Add(task.Id))
+                problems.Add($"{label} uses the id \"{task.Id}\", which another task already uses.");
+        }
+
+        private static void CheckTaskDescription(TaskDefinition task, string label, List<string> problems)
+        {
+            if (string.IsNullOrWhiteSpace(task.Description))
+                problems.Add($"{label} (\"{task.Id}\") has no description.");
+        }
+
+        private static void CheckReward(Reward reward, string label, List<string> problems)
+        {
+            if (reward.Type == null)
+                problems.Add($"{label} has no reward type. Pick one, e.g. Coins.");
+            if (reward.Amount <= 0)
+                problems.Add($"{label} pays {reward.Amount}; it must pay more than 0.");
+        }
+
+        private void ReportProblems(List<string> problems)
+        {
+            foreach (string problem in problems)
                 Debug.LogWarning($"[LiveOpsConfig] {name}: {problem}", this);
         }
     }

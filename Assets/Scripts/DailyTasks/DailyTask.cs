@@ -1,18 +1,17 @@
 namespace SnoozeTest.DailyTasks
 {
-    /// <summary>One of today's tasks: which task it is and how far the player got. Only the service changes it.</summary>
+    /// <summary>One of today's tasks: what it asks, what it pays and how far the player got. Only the service changes it.</summary>
     public sealed class DailyTask
     {
-        public TaskDefinition Definition { get; }
-        public DailyTaskState State { get; internal set; }
+        private readonly TaskDefinition _definition;
 
-        public string Id => Definition.id;
-        public string Description => Definition.description;
-        public int CoinReward => Definition.coinReward;
+        public string Description => _definition.Description;
+        public Reward Reward => _definition.Reward;
+        public DailyTaskState State { get; internal set; }
 
         internal DailyTask(TaskDefinition definition)
         {
-            Definition = definition;
+            _definition = definition;
             State = DailyTaskState.InProgress;
         }
     }

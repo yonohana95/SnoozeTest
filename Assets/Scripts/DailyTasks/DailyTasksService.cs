@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
+using Random = System.Random;
 
 namespace SnoozeTest.DailyTasks
 {
     /// <summary>
     /// All the daily task rules, with no screen code. Picks the day's tasks at random from the settings,
-    /// moves each task from in progress to completed to collected, and unlocks the bonus once all are collected.
-    /// Calls in the wrong order are ignored and return false. <see cref="Changed"/> fires after every real change.
+    /// moves each task from in progress to completed to reward collected, and unlocks the streak reward once
+    /// every task's reward is collected. Calls in the wrong order are ignored and return false.
+    /// <see cref="Changed"/> fires after every real change.
     /// </summary>
     public class DailyTasksService
     {
@@ -22,92 +25,141 @@ namespace SnoozeTest.DailyTasks
 
         public StreakState StreakState { get; private set; } = StreakState.Locked;
 
-        public int StreakReward => _config.streakReward;
+        public Reward StreakReward => _config != null ? _config.StreakReward : default;
 
         /// <param name="config">The settings file with the task pool.</param>
-        /// <param name="random">Dice for picking tasks; pass a seeded one in tests for repeatable picks.</param>
-        /// <exception cref="InvalidOperationException">The pool has fewer usable tasks than are picked each day.</exception>
+        /// <param name="random">Dice for picking tasks; if none is given, fresh dice are used.</param>
         public DailyTasksService(LiveOpsConfig config, Random random)
         {
-            _config = config ? config : throw new ArgumentNullException(nameof(config));
-            _random = random ?? throw new ArgumentNullException(nameof(random));
+            _config = config;
+            _random = random ?? new Random();
             Reset();
         }
 
-        /// <summary>Picks a fresh set of different tasks, all in progress, and locks the bonus again.</summary>
-        /// <exception cref="InvalidOperationException">The pool has fewer usable tasks than are picked each day.</exception>
+        /// <summary>Picks a fresh set of different tasks, all in progress, and locks the streak reward again.</summary>
         public void Reset()
         {
-            int wanted = _config.tasksPerDay;
-            var pool = new List<TaskDefinition>();
-            if (_config.taskPool != null)
+            List<TaskDefinition> picks = PickTodaysTasks();
+            StartNewDayWith(picks);
+            LockStreakReward();
+            NotifyChanged();
+        }
+
+        /// <summary>Marks one of today's tasks as done. False if it is not today's task or not in progress.</summary>
+        public bool CompleteTask(DailyTask task)
+        {
+            if (!IsInProgress(task)) return false;
+            MarkCompleted(task);
+            NotifyChanged();
+            return true;
+        }
+
+        /// <summary>Pays out a completed task's reward. False if it is not today's task or not completed.</summary>
+        public bool CollectReward(DailyTask task)
+        {
+            if (!IsCompleted(task)) return false;
+            MarkRewardCollected(task);
+            UnlockStreakRewardIfAllRewardsCollected();
+            NotifyChanged();
+            return true;
+        }
+
+        /// <summary>Pays out the streak reward. False unless every task's reward is collected and it was not taken yet.</summary>
+        public bool CollectStreakReward()
+        {
+            if (!IsStreakRewardAvailable()) return false;
+            MarkStreakRewardCollected();
+            NotifyChanged();
+            return true;
+        }
+
+        // --- Picking today's tasks ---
+
+        private List<TaskDefinition> PickTodaysTasks()
+        {
+            if (_config == null)
             {
-                foreach (TaskDefinition task in _config.taskPool)
-                    if (task != null)
-                        pool.Add(task);
+                Debug.LogError("[DailyTasks] No settings file is assigned, so today has no tasks.");
+                return new List<TaskDefinition>();
             }
+            List<TaskDefinition> pool = TasksInPool();
+            int count = HowManyToPick(pool.Count);
+            return PickDifferentTasksAtRandom(pool, count);
+        }
 
-            if (wanted < 1)
-                throw new InvalidOperationException(
-                    $"LiveOpsConfig '{_config.name}' picks {wanted} tasks per day; it must pick at least 1.");
-            if (pool.Count < wanted)
-                throw new InvalidOperationException(
-                    $"LiveOpsConfig '{_config.name}' has {pool.Count} task(s) in its pool but {wanted} are picked each day. Add more tasks to the pool.");
+        /// <summary>The settings' task list, with empty entries left out.</summary>
+        private List<TaskDefinition> TasksInPool()
+        {
+            var pool = new List<TaskDefinition>();
+            if (_config.TaskPool == null) return pool;
+            foreach (TaskDefinition task in _config.TaskPool)
+                if (task != null)
+                    pool.Add(task);
+            return pool;
+        }
 
-            // Partial Fisher-Yates shuffle: the first `wanted` entries end up as a random pick with no repeats.
-            for (int i = 0; i < wanted; i++)
+        /// <summary>The number of tasks per day from the settings, or all there are if the list is shorter.</summary>
+        private int HowManyToPick(int poolSize)
+        {
+            int wanted = Math.Max(0, _config.TasksPerDay);
+            if (poolSize < wanted)
+                Debug.LogWarning($"[DailyTasks] Settings file '{_config.name}' has {poolSize} task(s) but {wanted} are picked " +
+                                 $"each day, so today has {poolSize}. Add more tasks to its list.", _config);
+            return Math.Min(poolSize, wanted);
+        }
+
+        /// <summary>Shuffles only the front of the pool (Fisher-Yates), so the first <paramref name="count"/> are a random pick with no repeats.</summary>
+        private List<TaskDefinition> PickDifferentTasksAtRandom(List<TaskDefinition> pool, int count)
+        {
+            for (int i = 0; i < count; i++)
             {
                 int j = _random.Next(i, pool.Count);
                 (pool[i], pool[j]) = (pool[j], pool[i]);
             }
+            return pool.GetRange(0, count);
+        }
 
+        private void StartNewDayWith(List<TaskDefinition> picks)
+        {
             _tasks.Clear();
-            for (int i = 0; i < wanted; i++)
-                _tasks.Add(new DailyTask(pool[i]));
-            StreakState = StreakState.Locked;
-            Changed?.Invoke();
+            foreach (TaskDefinition definition in picks)
+                _tasks.Add(new DailyTask(definition));
         }
 
-        /// <summary>Marks an in-progress task as done. False if the index is wrong or the task is not in progress.</summary>
-        public bool CompleteTask(int index)
+        // --- Task steps ---
+
+        private bool IsTodaysTask(DailyTask task) => task != null && _tasks.Contains(task);
+
+        private bool IsInProgress(DailyTask task) => IsTodaysTask(task) && task.State == DailyTaskState.InProgress;
+
+        private bool IsCompleted(DailyTask task) => IsTodaysTask(task) && task.State == DailyTaskState.Completed;
+
+        private static void MarkCompleted(DailyTask task) => task.State = DailyTaskState.Completed;
+
+        private static void MarkRewardCollected(DailyTask task) => task.State = DailyTaskState.RewardCollected;
+
+        // --- Streak reward steps ---
+
+        private void LockStreakReward() => StreakState = StreakState.Locked;
+
+        private void UnlockStreakRewardIfAllRewardsCollected()
         {
-            if (!IsValidIndex(index) || _tasks[index].State != DailyTaskState.InProgress)
-                return false;
-            _tasks[index].State = DailyTaskState.Completed;
-            Changed?.Invoke();
-            return true;
+            if (AllRewardsCollected())
+                StreakState = StreakState.RewardAvailable;
         }
 
-        /// <summary>Pays out a completed task. False if the index is wrong or the task is not completed.</summary>
-        public bool CollectTask(int index)
-        {
-            if (!IsValidIndex(index) || _tasks[index].State != DailyTaskState.Completed)
-                return false;
-            _tasks[index].State = DailyTaskState.Collected;
-            if (AllCollected())
-                StreakState = StreakState.Available;
-            Changed?.Invoke();
-            return true;
-        }
-
-        /// <summary>Pays out the bonus. False unless every task is collected and the bonus was not taken yet.</summary>
-        public bool CollectStreak()
-        {
-            if (StreakState != StreakState.Available)
-                return false;
-            StreakState = StreakState.Collected;
-            Changed?.Invoke();
-            return true;
-        }
-
-        private bool IsValidIndex(int index) => index >= 0 && index < _tasks.Count;
-
-        private bool AllCollected()
+        private bool AllRewardsCollected()
         {
             foreach (DailyTask task in _tasks)
-                if (task.State != DailyTaskState.Collected)
+                if (task.State != DailyTaskState.RewardCollected)
                     return false;
             return true;
         }
+
+        private bool IsStreakRewardAvailable() => StreakState == StreakState.RewardAvailable;
+
+        private void MarkStreakRewardCollected() => StreakState = StreakState.RewardCollected;
+
+        private void NotifyChanged() => Changed?.Invoke();
     }
 }

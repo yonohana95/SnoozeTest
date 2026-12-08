@@ -3,26 +3,21 @@ using UnityEngine;
 
 namespace SnoozeTest.DailyTasks
 {
-    /// <summary>One task the game can offer: what the player must do and how many coins it pays.</summary>
+    /// <summary>One task the game can offer: what the player must do and what it pays. Filled in the Inspector.</summary>
     [Serializable]
     public class TaskDefinition
     {
         [Tooltip("Unique key for this task. Never shown to the player.")]
-        public string id;
+        [SerializeField] private string id;
 
         [Tooltip("What the player sees, e.g. \"Win 3 matches\".")]
-        public string description;
+        [SerializeField] private string description;
 
-        [Tooltip("Coins paid when the player collects this task.")]
-        public int coinReward;
+        [Tooltip("What the player gets when they collect this task's reward.")]
+        [SerializeField] private Reward reward;
 
-        public TaskDefinition() { }
-
-        public TaskDefinition(string id, string description, int coinReward)
-        {
-            this.id = id;
-            this.description = description;
-            this.coinReward = coinReward;
-        }
+        public string Id => id;
+        public string Description => description;
+        public Reward Reward => reward;
     }
 }
