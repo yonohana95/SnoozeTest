@@ -84,8 +84,11 @@ namespace SnoozeTest.DailyTasks
         private static void CheckTaskId(TaskDefinition task, string label, HashSet<string> idsSeenSoFar, List<string> problems)
         {
             if (string.IsNullOrWhiteSpace(task.Id))
+            {
                 problems.Add($"{label} has no id.");
-            else if (!idsSeenSoFar.Add(task.Id))
+                return;
+            }
+            if (!idsSeenSoFar.Add(task.Id))
                 problems.Add($"{label} uses the id \"{task.Id}\", which another task already uses.");
         }
 

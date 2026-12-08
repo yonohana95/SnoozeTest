@@ -120,9 +120,10 @@ Goal: everything in the brief works in the scene.
   layout groups rather than hand-placed positions, TextMeshPro text.
 - `DailyTasksBootstrap` (MonoBehaviour in the scene): holds the config reference, creates the service,
   hands it to the main screen with the canvas's `PopupLauncher`. The only place things get wired.
-- Popups are never in the scene. `PopupLauncher.Show(prefab)` creates a popup under the canvas's Popups object and
+- Popups are never in the scene. `PopupLauncher.Open(prefab)` creates a popup under the canvas's Popups object and
   opens it (or returns the one already open); the opener then calls the popup's own `Setup(...)` with its data.
-  `PopupBase` slides it in, and on `Close()` slides it out and destroys it.
+  `PopupBase` slides it in; on `Close()` it stops taking taps, raises `Closed` (so the launcher forgets it at once),
+  slides out and destroys it.
 - Main screen: Open Popup, Reset Daily Tasks, Complete Task 1/2/3.
 - `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward (amount + type name), status; Collect button only
   clickable when Completed; streak row shows reward and is collectable only when RewardAvailable; close button.

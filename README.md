@@ -67,9 +67,9 @@ The game rules are covered by edit-mode tests in `Assets/Tests/EditMode/`.
 - **One place connects them.** `DailyTasksBootstrap` in the scene reads the settings file, creates the daily tasks and
   hands them to the main screen.
 - **Popups exist only while open.** The popup is not in the scene. Tapping Open Popup creates it from its prefab
-  (`Assets/Prefabs/UI/DailyTasksPopup.prefab`) and hands it today's tasks; closing it slides it away and removes it.
+  (`Assets/Prefabs/UI/DailyTasksPopup.prefab`) and hands it today's tasks; closing it stops its buttons, slides it away and destroys it.
   Every popup builds on `PopupBase` (slide in, slide out, close button) and is opened through the `PopupLauncher` on the
-  canvas, which never opens a second copy of a popup that is already open.
+  canvas, which never opens a second copy of a popup that is already open, and forgets a popup the moment it starts closing.
 - **General rewards.** A reward is a reward type plus an amount, so tasks and the streak bonus can pay coins, gems or any
   other type added in the settings, with no code change.
 

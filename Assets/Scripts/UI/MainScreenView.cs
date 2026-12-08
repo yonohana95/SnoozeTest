@@ -18,15 +18,17 @@ namespace SnoozeTest.UI
         [SerializeField] private DailyTasksPopup dailyTasksPopupPrefab;
 
         private DailyTasksService _service;
-        private PopupLauncher _popups;
+        private PopupLauncher _popupLauncher;
 
-        public void Connect(DailyTasksService service, PopupLauncher popups)
+        /// <summary>Makes the buttons work on today's tasks. Until this is called the buttons do nothing.</summary>
+        public void Connect(DailyTasksService service, PopupLauncher popupLauncher)
         {
             _service = service;
-            _popups = popups;
+            _popupLauncher = popupLauncher;
+            ListenToButtons();
         }
 
-        private void Awake()
+        private void ListenToButtons()
         {
             openPopupButton.onClick.AddListener(OpenPopup);
             resetDailyTasksButton.onClick.AddListener(ResetDailyTasks);
@@ -45,8 +47,9 @@ namespace SnoozeTest.UI
         /// <summary>Opens the daily tasks popup (or keeps the open one) and gives it today's tasks.</summary>
         private void OpenPopup()
         {
-            DailyTasksPopup popup = _popups.Show(dailyTasksPopupPrefab);
-            if (popup != null) popup.Setup(_service);
+            DailyTasksPopup popup = _popupLauncher.Open(dailyTasksPopupPrefab);
+            if (popup == null) return;
+            popup.Setup(_service);
         }
 
         private void ResetDailyTasks() => _service.Reset();

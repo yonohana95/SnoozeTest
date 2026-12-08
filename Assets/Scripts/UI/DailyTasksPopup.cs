@@ -20,7 +20,11 @@ namespace SnoozeTest.UI
         /// <summary>Shows today's tasks and keeps showing them as they change.</summary>
         public void Setup(DailyTasksService service)
         {
-            if (!IsGiven(service)) return;
+            if (service == null)
+            {
+                Debug.LogError("[DailyTasks] The popup was opened without today's tasks, so it shows nothing.", this);
+                return;
+            }
             StopFollowingTasks();
             FollowTasks(service);
             Redraw();
@@ -29,19 +33,12 @@ namespace SnoozeTest.UI
         protected override void Awake()
         {
             base.Awake();
-            streakCard.CollectStreakRewardClicked += CollectStreakReward;
+            streakCard.CollectStreakRewardTapped += CollectStreakReward;
         }
 
         protected override void OnClosing() => StopFollowingTasks();
 
         private void OnDestroy() => StopFollowingTasks();
-
-        private bool IsGiven(DailyTasksService service)
-        {
-            if (service != null) return true;
-            Debug.LogError("[DailyTasks] The popup was opened without today's tasks, so it shows nothing.", this);
-            return false;
-        }
 
         private void FollowTasks(DailyTasksService service)
         {
@@ -58,24 +55,29 @@ namespace SnoozeTest.UI
 
         private void Redraw()
         {
-            MakeOneRowPerTask();
+            CreateMissingRows();
+            ShowOnlyUsedRows();
             ShowEachTask();
             streakCard.Show(_service);
         }
 
-        private void MakeOneRowPerTask()
+        private void CreateMissingRows()
         {
             while (_rows.Count < _service.Tasks.Count)
                 _rows.Add(CreateRow());
-            for (int i = 0; i < _rows.Count; i++)
-                _rows[i].gameObject.SetActive(i < _service.Tasks.Count);
         }
 
         private TaskRowView CreateRow()
         {
             TaskRowView row = Instantiate(taskRowPrefab, taskRowsParent);
-            row.CollectRewardClicked += CollectReward;
+            row.CollectRewardTapped += CollectReward;
             return row;
+        }
+
+        private void ShowOnlyUsedRows()
+        {
+            for (int i = 0; i < _rows.Count; i++)
+                _rows[i].gameObject.SetActive(i < _service.Tasks.Count);
         }
 
         private void ShowEachTask()
@@ -84,6 +86,7 @@ namespace SnoozeTest.UI
                 _rows[i].Show(_service.Tasks[i]);
         }
 
+        /// <summary>Once the popup is closing it no longer follows the tasks, so a late tap does nothing.</summary>
         private void CollectReward(DailyTask task) => _service?.CollectReward(task);
 
         private void CollectStreakReward() => _service?.CollectStreakReward();

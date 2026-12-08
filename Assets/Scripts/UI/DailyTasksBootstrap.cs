@@ -19,16 +19,13 @@ namespace SnoozeTest.UI
 
         private void Awake()
         {
-            if (!AreScreensLinked()) return;
+            if (mainScreen == null || popupLauncher == null)
+            {
+                Debug.LogError("[DailyTasks] The main screen or the popup launcher is not linked on the bootstrap, so no buttons work.", this);
+                return;
+            }
             DailyTasksService service = StartTodaysTasks();
             mainScreen.Connect(service, popupLauncher);
-        }
-
-        private bool AreScreensLinked()
-        {
-            if (mainScreen != null && popupLauncher != null) return true;
-            Debug.LogError("[DailyTasks] The main screen or the popup launcher is not linked on the bootstrap, so no buttons work.", this);
-            return false;
         }
 
         private DailyTasksService StartTodaysTasks() => new DailyTasksService(config, new System.Random());

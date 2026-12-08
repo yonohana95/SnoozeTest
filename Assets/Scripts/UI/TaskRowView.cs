@@ -33,7 +33,7 @@ namespace SnoozeTest.UI
         private DailyTask _task;
 
         /// <summary>Fires with this row's task when the player taps Collect.</summary>
-        public event Action<DailyTask> CollectRewardClicked;
+        public event Action<DailyTask> CollectRewardTapped;
 
         private void Awake() => collectButton.onClick.AddListener(OnCollectTapped);
 
@@ -54,6 +54,6 @@ namespace SnoozeTest.UI
             fade.alpha = state == DailyTaskState.RewardCollected ? collectedOpacity : 1f;
         }
 
-        private void OnCollectTapped() => CollectRewardClicked?.Invoke(_task);
+        private void OnCollectTapped() => CollectRewardTapped?.Invoke(_task);
     }
 }

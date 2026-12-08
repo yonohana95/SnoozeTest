@@ -32,7 +32,7 @@ namespace SnoozeTest.UI
         [SerializeField] private float collectedOpacity = 0.5f;
 
         /// <summary>Fires when the player taps Collect on the bonus.</summary>
-        public event Action CollectStreakRewardClicked;
+        public event Action CollectStreakRewardTapped;
 
         private void Awake() => collectButton.onClick.AddListener(OnCollectTapped);
 
@@ -63,6 +63,6 @@ namespace SnoozeTest.UI
             fade.alpha = state == StreakState.RewardCollected ? collectedOpacity : 1f;
         }
 
-        private void OnCollectTapped() => CollectStreakRewardClicked?.Invoke();
+        private void OnCollectTapped() => CollectStreakRewardTapped?.Invoke();
     }
 }

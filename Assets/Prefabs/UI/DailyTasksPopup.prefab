@@ -1215,6 +1215,7 @@ GameObject:
   - component: {fileID: 3285917237719938927}
   - component: {fileID: 4903516651443835987}
   - component: {fileID: 9015160363296756245}
+  - component: {fileID: 4986173689500643394}
   m_Layer: 5
   m_Name: DailyTasksPopup
   m_TagString: Untagged
@@ -1268,11 +1269,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c32770f3baeca4a79b19b64e98df9356, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SnoozeTest.UI::SnoozeTest.UI.DailyTasksPopup
+  sheetSlide: {fileID: 4903516651443835987}
+  closeButton: {fileID: 7195910471180770814}
+  canvasGroup: {fileID: 4986173689500643394}
   taskRowPrefab: {fileID: 4840604611777485154, guid: 61545bcf2ec22447f91903b5eaca1a41, type: 3}
   taskRowsParent: {fileID: 8650765607303494325}
   streakCard: {fileID: 2898349463489898888}
-  closeButton: {fileID: 7195910471180770814}
-  sheetSlide: {fileID: 4903516651443835987}
+--- !u!225 &4986173689500643394
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2509253866482115708}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &2783174913622557059
 GameObject:
   m_ObjectHideFlags: 0

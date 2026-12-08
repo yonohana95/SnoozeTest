@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace SnoozeTest.UI
 {
     /// <summary>
-    /// What every popup shares: it slides in when opened, slides out when closed and then removes itself, so a
-    /// closed popup is never kept in memory. Each popup gets its own data through its own Setup method.
+    /// What every popup shares: it slides in when opened; when closed it stops taking taps, slides out and
+    /// destroys itself, so a closed popup is never kept in memory. Each popup gets its own data through its own Setup method.
     /// </summary>
     public abstract class PopupBase : MonoBehaviour
     {
@@ -16,50 +16,73 @@ namespace SnoozeTest.UI
         [Tooltip("Optional: a button that closes the popup.")]
         [SerializeField] private Button closeButton;
 
-        /// <summary>Fires once, just before the closed popup is removed.</summary>
+        [Tooltip("On the popup root: turned off when the popup starts closing, so its buttons stop taking taps.")]
+        [SerializeField] private CanvasGroup canvasGroup;
+
+        private bool _isClosing;
+
+        /// <summary>Fires once, the moment the popup starts closing.</summary>
         public event Action Closed;
 
-        /// <summary>True once Close was called; the popup is on its way out.</summary>
-        public bool IsClosing { get; private set; }
-
-        /// <summary>Shows the popup and slides it in.</summary>
+        /// <summary>Slides the popup in.</summary>
         public void Open()
         {
-            gameObject.SetActive(true);
-            if (sheetSlide != null) sheetSlide.SlideIn();
+            SlideIn();
             OnOpened();
         }
 
-        /// <summary>Slides the popup out, then removes it. Calling it again while it is closing does nothing.</summary>
+        /// <summary>Stops taking taps, tells listeners it is closed, slides out, then destroys the popup. A second call does nothing.</summary>
         public void Close()
         {
-            if (IsClosing) return;
-            IsClosing = true;
+            if (_isClosing) return;
+            _isClosing = true;
+            StopTakingTaps();
             OnClosing();
-            SlideOutThenRemove();
+            Closed?.Invoke();
+            SlideOut(onHidden: DestroyPopup);
         }
 
-        protected virtual void Awake()
-        {
-            if (closeButton != null) closeButton.onClick.AddListener(Close);
-        }
+        protected virtual void Awake() => ListenToCloseButton();
 
-        /// <summary>Called right after the popup starts opening.</summary>
+        /// <summary>Called right after the popup starts sliding in.</summary>
         protected virtual void OnOpened() { }
 
-        /// <summary>Called once when the popup starts closing.</summary>
+        /// <summary>Called once, when the popup starts closing.</summary>
         protected virtual void OnClosing() { }
 
-        private void SlideOutThenRemove()
+        private void ListenToCloseButton()
         {
-            if (sheetSlide != null) sheetSlide.SlideOut(Remove);
-            else Remove();
+            if (closeButton == null) return;
+            closeButton.onClick.AddListener(Close);
         }
 
-        private void Remove()
+        private void SlideIn()
         {
-            Closed?.Invoke();
-            Destroy(gameObject);
+            if (sheetSlide == null) return;
+            sheetSlide.SlideIn();
         }
+
+        private void StopTakingTaps()
+        {
+            if (canvasGroup == null)
+            {
+                Debug.LogWarning($"[Popups] {name} has no CanvasGroup linked, so its buttons still take taps while it slides out.", this);
+                return;
+            }
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        private void SlideOut(Action onHidden)
+        {
+            if (sheetSlide == null)
+            {
+                onHidden();
+                return;
+            }
+            sheetSlide.SlideOut(onHidden);
+        }
+
+        private void DestroyPopup() => Destroy(gameObject);
     }
 }
