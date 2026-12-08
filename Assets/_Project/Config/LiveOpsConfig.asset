@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d30bd6a4b2d48495b87ae53ddbe11f11, type: 3}
+  m_Name: LiveOpsConfig
+  m_EditorClassIdentifier: SnoozeTest.DailyTasks::SnoozeTest.DailyTasks.LiveOpsConfig
+  taskPool:
+  - id: win_matches
+    description: Win 3 matches
+    coinReward: 50
+  - id: play_games
+    description: Play 5 games
+    coinReward: 30
+  - id: collect_stars
+    description: Collect 20 stars
+    coinReward: 40
+  - id: use_boosters
+    description: Use 2 boosters
+    coinReward: 25
+  - id: perfect_round
+    description: Finish a round without a mistake
+    coinReward: 75
+  - id: spin_wheel
+    description: Spin the lucky wheel
+    coinReward: 20
+  - id: invite_friend
+    description: Invite a friend
+    coinReward: 100
+  - id: daily_login
+    description: Log in today
+    coinReward: 10
+  tasksPerDay: 3
+  streakReward: 200
