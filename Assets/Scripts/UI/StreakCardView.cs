@@ -45,19 +45,10 @@ namespace SnoozeTest.UI
 
         private void ShowProgress(DailyTasksService service)
         {
-            int collected = CountCollectedRewards(service);
+            int collected = service.CollectedRewardCount;
             int total = service.Tasks.Count;
             progressText.text = $"{collected} of {total} rewards collected";
             FillBar(total == 0 ? 0f : (float)collected / total);
-        }
-
-        private static int CountCollectedRewards(DailyTasksService service)
-        {
-            int collected = 0;
-            foreach (DailyTask task in service.Tasks)
-                if (task.State == DailyTaskState.RewardCollected)
-                    collected++;
-            return collected;
         }
 
         private void FillBar(float share) => progressFill.rectTransform.anchorMax = new Vector2(share, 1f);

@@ -213,6 +213,27 @@ namespace SnoozeTest.Tests
             AssertAllTasksAre(other, DailyTaskState.InProgress);
         }
 
+        // --- Collected reward count ---
+
+        [Test]
+        public void Collected_reward_count_goes_up_only_when_a_reward_is_collected_and_resets_to_zero()
+        {
+            var service = MakeService();
+            Assert.AreEqual(0, service.CollectedRewardCount, "fresh day");
+
+            service.CompleteTask(service.Tasks[0]);
+            Assert.AreEqual(0, service.CollectedRewardCount, "completed but not collected");
+
+            service.CollectReward(service.Tasks[0]);
+            Assert.AreEqual(1, service.CollectedRewardCount);
+            CompleteAndCollectReward(service, service.Tasks[1]);
+            CompleteAndCollectReward(service, service.Tasks[2]);
+            Assert.AreEqual(3, service.CollectedRewardCount);
+
+            service.Reset();
+            Assert.AreEqual(0, service.CollectedRewardCount, "after reset");
+        }
+
         // --- Streak reward ---
 
         [Test]

@@ -23,6 +23,9 @@ namespace SnoozeTest.DailyTasks
         /// <summary>Today's tasks, in the order they were picked.</summary>
         public IReadOnlyList<DailyTask> Tasks => _tasks;
 
+        /// <summary>How many of today's tasks have had their reward collected.</summary>
+        public int CollectedRewardCount => CountTasksWithRewardCollected();
+
         public StreakState StreakState { get; private set; } = StreakState.Locked;
 
         public Reward StreakReward => _config != null ? _config.StreakReward : default;
@@ -148,12 +151,15 @@ namespace SnoozeTest.DailyTasks
                 StreakState = StreakState.RewardAvailable;
         }
 
-        private bool AllRewardsCollected()
+        private bool AllRewardsCollected() => CollectedRewardCount == _tasks.Count;
+
+        private int CountTasksWithRewardCollected()
         {
+            int collected = 0;
             foreach (DailyTask task in _tasks)
-                if (task.State != DailyTaskState.RewardCollected)
-                    return false;
-            return true;
+                if (task.State == DailyTaskState.RewardCollected)
+                    collected++;
+            return collected;
         }
 
         private bool IsStreakRewardAvailable() => StreakState == StreakState.RewardAvailable;
