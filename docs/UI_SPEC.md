@@ -4,9 +4,14 @@ Picked by the owner on 2026-12-08 from the Figma board:
 https://www.figma.com/design/9kIAwmWMMYuM3qmVQ6Cwev (page "Layout options", board "Option 2").
 
 All sizes are in pixels at the reference resolution **1080×1920 portrait** (Canvas Scaler: Scale With
-Screen Size, reference 1080×1920, match width = 0). On a taller phone (1080×2400) the layout is the
-same: the main screen stays centred and the popup sheet stays at the bottom; the extra height is empty
-background.
+Screen Size, reference 1080×1920, Expand, so the screen is never shorter than 1920 or narrower than 1080).
+On a taller phone (1080×2400) the layout is the same with more empty room between the main screen and the
+popup. On a tablet (1536×2048) the screen is 1440×1920: the main screen stays 920 wide in the middle and
+the popup sheet takes the full width.
+
+**Change 2026-12-08 (owner: "Yes, keep tappable"):** the 5 main-screen buttons stay visible and tappable
+while the popup is open, so the player can press "Complete Task 2" and watch that row change to "Collect".
+So the main screen sits at the top, the popup covers only the lower part, and there is no dark layer.
 
 ## Font
 
@@ -25,40 +30,37 @@ background.
 | Accent      | `#F5B731` | The one accent (gold): Open Popup, Collect, reward text, ready stripe, progress fill |
 | On accent   | `#1B1F2B` | Text on gold buttons                                           |
 | Disabled    | `#3A4256` | Outline of buttons that can't be pressed ("In progress", "Locked") |
-| Neutral     | `#4A5266` | Row stripe when not ready, sheet handle, progress fill when collected |
-| Dim         | `#000000` at 55% | Full-screen layer behind the popup                      |
+| Neutral     | `#4A5266` | Row stripe when not ready, progress fill when collected |
 | Reward icon | `#F5B731` circle, `#C98A12` 4 px outline | Placeholder icon next to every reward, used when the reward type has no icon of its own |
 
 ## Main screen
 
-Vertical stack, centred top-to-bottom, 80 side padding, 40 between items.
+Vertical stack at the **top** of the screen, centred left-to-right, 56 top padding, 80 side padding,
+24 between items. Bottom of the Reset button at 650 from the top, so it stays above the popup (the popup measured
+993 tall on a normal phone with one two-line task, leaving a gap of about 275).
 
 | Item                         | Size        | Corners | Look                                        | Text           |
 |------------------------------|-------------|---------|---------------------------------------------|----------------|
-| Title "Daily Tasks"          | —           | —       | Text colour                                 | 88 Bold        |
-| (40 extra gap)               |             |         |                                             |                |
-| "Open Popup" button          | 920×220     | 40      | Accent fill, On-accent text                 | 60 Bold        |
-| (40 extra gap)               |             |         |                                             |                |
-| Hint "Mark a task as done"   | —           | —       | Muted                                       | 36 Regular     |
-| 3 buttons "Complete\nTask 1/2/3" side by side, 25 apart | 290×200 each | 32 | Card fill, Text colour, centred, two lines | 42 Bold |
-| (40 extra gap)               |             |         |                                             |                |
-| "Reset Daily Tasks" button   | 920×130     | 32      | No fill, 4 px Muted outline, Muted text     | 44 Bold        |
+| Title "Daily Tasks"          | —           | —       | Text colour                                 | 72 Bold        |
+| "Open Popup" button          | 920×140     | 40      | Accent fill, On-accent text                 | 52 Bold        |
+| Hint "Mark a task as done"   | —           | —       | Muted                                       | 34 Regular     |
+| 3 buttons "Complete\nTask 1/2/3" side by side, 25 apart | 290×140 each | 32 | Card fill, Text colour, centred, two lines | 40 Bold |
+| "Reset Daily Tasks" button   | 920×100     | 32      | No fill, 4 px Muted outline, Muted text     | 40 Bold        |
 
 ## Popup (bottom sheet)
 
-- Full-screen Dim layer behind it.
+- No dark layer: the main screen above the popup stays bright and tappable. Slides up from the bottom (0.25 s).
 - Sheet: full width, anchored to the bottom, height fits its content. Top corners 56, bottom corners 0.
-  Padding: 56 left/right, 28 top, 80 bottom. 28 between items. Sheet colour.
-- Order top to bottom: handle → header → streak card → task row 1 → 2 → 3.
-- Handle: 120×10, corners 5, Neutral, centred.
-- Header: "Daily Tasks" 64 Bold Text colour (fills the width) + close button 96×96 round (corners 48),
+  Padding: 56 left/right, 24 top, 48 bottom. 24 between items, 20 between task rows. Sheet colour.
+- Order top to bottom: header → streak card → task row 1 → 2 → 3. No handle bar (owner removed it 2026-12-08).
+- Header: "Daily Tasks" 56 Bold Text colour (fills the width) + close button 88×88 round (corners 44),
   Card fill, "×" 64 Bold Text colour.
 
 ### Task row
 
 - Full sheet width, corners 28, Card fill, clips its content.
 - Left edge: 16 px wide stripe, full row height.
-- Content: padding 32 all sides, 24 between left and right parts, centred vertically.
+- Content: padding 32 left/right (after the stripe), 24 top/bottom, 24 between left and right parts, centred vertically.
   - Left (fills the width): description 44 Bold Text colour (wraps), 14 below it the reward line:
     reward icon 42×42 + "<amount> <type name>" (e.g. "50 coins") 36 Bold Accent, 14 apart.
   - Right: the state element, 260×96, corners 48.
@@ -71,7 +73,7 @@ Vertical stack, centred top-to-bottom, 80 side padding, 40 between items.
 
 ### Streak card
 
-- Full sheet width, corners 28, Card fill, padding 36 left/right and 32 top/bottom, 22 between lines.
+- Full sheet width, corners 28, Card fill, padding 36 left/right and 24 top/bottom, 16 between lines.
 - Line 1: "Streak bonus" 46 Bold Text colour (fills the width) + reward: reward icon 46×46 + "<amount> <type name>" (e.g. "200 coins")
   40 Bold Accent.
 - Line 2: progress bar, full width × 24, corners 12, Background colour; fill = collected task rewards ÷ 3 of

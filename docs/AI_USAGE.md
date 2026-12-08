@@ -16,3 +16,10 @@ One line per script: written with AI assistance, or written by hand.
 | `Assets/Tests/EditMode/LiveOpsConfigTests.cs` | Written with AI assistance |
 | `Assets/Tests/EditMode/PrivateAccess.cs` | Written with AI assistance |
 | `Assets/Tests/EditMode/TestSettings.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/DailyTasksBootstrap.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/MainScreenView.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/DailyTasksPopup.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/TaskRowView.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/StreakCardView.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/RewardView.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/SheetSlide.cs` | Written with AI assistance |
