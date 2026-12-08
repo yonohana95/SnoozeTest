@@ -13,7 +13,7 @@ Unity **6000.3.26f1** (Universal Render Pipeline, uGUI + TextMeshPro).
 
 1. Clone this repository.
 2. In Unity Hub: **Add → Add project from disk**, pick the cloned folder, open with 6000.3.26f1.
-3. Open `Assets/_Project/Scenes/DailyTasks.unity` and press Play.
+3. Open `Assets/Scenes/DailyTasks.unity` and press Play.
 
 ## AI usage
 

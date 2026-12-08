@@ -22,7 +22,7 @@ Each task below is one session. Each session ends with a commit and a push to Gi
 - Folder layout (created in Task 1, used by all):
 
 ```
-Assets/_Project/
+Assets/
   Scenes/            DailyTasks.unity
   Scripts/
     DailyTasks/      logic: config, task state, the service       -> SnoozeTest.DailyTasks.asmdef
@@ -52,7 +52,7 @@ Goal: the project is on GitHub, clean, and laid out so every later task just add
 4. Create the folder layout above and the three assembly definition files (`DailyTasks` has no
    references; `UI` references `DailyTasks` + `Unity.TextMeshPro`/`UnityEngine.UI`; tests reference
    `DailyTasks` + test framework, Editor-only).
-5. Move/rename `SampleScene` to `Assets/_Project/Scenes/DailyTasks.unity` and set it as the only scene in
+5. Move/rename `SampleScene` to `Assets/Scenes/DailyTasks.unity` and set it as the only scene in
    Build Settings.
 6. Add `README.md` (stub: what it is, Unity version, how to open), `docs/AI_USAGE.md` (empty table),
    and a short project `CLAUDE.md` pointing at this file and the ground rules.

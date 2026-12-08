@@ -57,7 +57,7 @@ namespace SnoozeTest.Tests
         [Test]
         public void Shipped_settings_file_is_valid()
         {
-            var shipped = AssetDatabase.LoadAssetAtPath<LiveOpsConfig>("Assets/_Project/Config/LiveOpsConfig.asset");
+            var shipped = AssetDatabase.LoadAssetAtPath<LiveOpsConfig>("Assets/Config/LiveOpsConfig.asset");
             Assert.IsNotNull(shipped, "Settings file missing.");
             Assert.IsEmpty(shipped.Validate());
             Assert.AreEqual(3, shipped.tasksPerDay);
