@@ -49,7 +49,7 @@ Vertical stack at the **top** of the screen, centred left-to-right, 56 top paddi
 
 ## Popup (bottom sheet)
 
-- No dark layer: the main screen above the popup stays bright and tappable. Slides up from the bottom (0.25 s).
+- No dark layer: the main screen above the popup stays bright and tappable. Slides up from the bottom (0.25 s). Created when opened and removed when closed.
 - Sheet: full width, anchored to the bottom, fixed 1000 tall whatever the tasks say (owner, 2026-12-08: the
   popup's size never depends on what is inside it). The 3 task rows share the space left equally. Top corners 56, bottom corners 0.
   Padding: 56 left/right, 24 top, 48 bottom. 24 between items, 20 between task rows. Sheet colour.

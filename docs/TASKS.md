@@ -31,6 +31,7 @@ Assets/
   Scripts/
     DailyTasks/      logic: settings, rewards, task state, the service  -> SnoozeTest.DailyTasks.asmdef
     UI/              main screen, popup, task row, streak card          -> SnoozeTest.UI.asmdef
+      Popups/        PopupBase, PopupLauncher, SheetSlide (shared by every popup)
   Config/            LiveOpsConfig.asset (the settings file), RewardTypes/Coins.asset
   Prefabs/UI/        DailyTasksPopup, TaskRow
   Art/UI/            rounded shapes, tick, placeholder reward icon
@@ -118,11 +119,14 @@ Goal: everything in the brief works in the scene.
 - Use Unity's `ui-ugui` skill. Canvas with Canvas Scaler (scale with screen size, 1080×1920 reference),
   layout groups rather than hand-placed positions, TextMeshPro text.
 - `DailyTasksBootstrap` (MonoBehaviour in the scene): holds the config reference, creates the service,
-  hands it to the screens. The only place things get wired.
+  hands it to the main screen with the canvas's `PopupLauncher`. The only place things get wired.
+- Popups are never in the scene. `PopupLauncher.Show(prefab)` creates a popup under the canvas's Popups object and
+  opens it (or returns the one already open); the opener then calls the popup's own `Setup(...)` with its data.
+  `PopupBase` slides it in, and on `Close()` slides it out and destroys it.
 - Main screen: Open Popup, Reset Daily Tasks, Complete Task 1/2/3.
 - `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward (amount + type name), status; Collect button only
   clickable when Completed; streak row shows reward and is collectable only when RewardAvailable; close button.
-  Redraws on the service's `Changed` event (unsubscribes on disable).
+  Redraws on the service's `Changed` event from `Setup(service)`; stops listening when it closes or is destroyed.
 - Popup can stay open while main-screen buttons are pressed, or the Complete buttons stay reachable —
   either way the popup must update live.
 - Follow `docs/UI_SPEC.md`. Run our `check-every-layout` skill (phone portrait, tall phone, tablet).

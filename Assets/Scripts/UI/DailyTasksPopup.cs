@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using SnoozeTest.DailyTasks;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace SnoozeTest.UI
 {
@@ -9,60 +8,52 @@ namespace SnoozeTest.UI
     /// The daily tasks popup: one row per task and the streak card. Redraws every time the tasks change,
     /// so it stays up to date while it is open, and sends the player's Collect taps to the tasks.
     /// </summary>
-    public class DailyTasksPopup : MonoBehaviour
+    public class DailyTasksPopup : PopupBase
     {
         [SerializeField] private TaskRowView taskRowPrefab;
         [SerializeField] private Transform taskRowsParent;
         [SerializeField] private StreakCardView streakCard;
-        [SerializeField] private Button closeButton;
-        [SerializeField] private SheetSlide sheetSlide;
 
         private readonly List<TaskRowView> _rows = new List<TaskRowView>();
         private DailyTasksService _service;
-        private bool _isOpen;
 
-        public void Connect(DailyTasksService service) => _service = service;
-
-        /// <summary>Slides the popup up. Does nothing if it is already open.</summary>
-        public void Open()
+        /// <summary>Shows today's tasks and keeps showing them as they change.</summary>
+        public void Setup(DailyTasksService service)
         {
-            if (_isOpen) return;
-            _isOpen = true;
-            gameObject.SetActive(true);
-            sheetSlide.SlideIn();
-        }
-
-        /// <summary>Slides the popup down and hides it. Does nothing if it is already closed.</summary>
-        public void Close()
-        {
-            if (!_isOpen) return;
-            _isOpen = false;
-            sheetSlide.SlideOut(Hide);
-        }
-
-        private void Awake()
-        {
-            closeButton.onClick.AddListener(Close);
-            streakCard.CollectStreakRewardClicked += CollectStreakReward;
-        }
-
-        private void OnEnable()
-        {
-            if (!IsConnected()) return;
-            _service.Changed += Redraw;
+            if (!IsGiven(service)) return;
+            StopFollowingTasks();
+            FollowTasks(service);
             Redraw();
         }
 
-        private void OnDisable()
+        protected override void Awake()
         {
-            if (_service != null) _service.Changed -= Redraw;
+            base.Awake();
+            streakCard.CollectStreakRewardClicked += CollectStreakReward;
         }
 
-        private bool IsConnected()
+        protected override void OnClosing() => StopFollowingTasks();
+
+        private void OnDestroy() => StopFollowingTasks();
+
+        private bool IsGiven(DailyTasksService service)
         {
-            if (_service != null) return true;
-            Debug.LogError("[DailyTasks] The popup opened before it was given today's tasks, so it shows nothing.", this);
+            if (service != null) return true;
+            Debug.LogError("[DailyTasks] The popup was opened without today's tasks, so it shows nothing.", this);
             return false;
+        }
+
+        private void FollowTasks(DailyTasksService service)
+        {
+            _service = service;
+            _service.Changed += Redraw;
+        }
+
+        private void StopFollowingTasks()
+        {
+            if (_service == null) return;
+            _service.Changed -= Redraw;
+            _service = null;
         }
 
         private void Redraw()
@@ -93,10 +84,8 @@ namespace SnoozeTest.UI
                 _rows[i].Show(_service.Tasks[i]);
         }
 
-        private void CollectReward(DailyTask task) => _service.CollectReward(task);
+        private void CollectReward(DailyTask task) => _service?.CollectReward(task);
 
-        private void CollectStreakReward() => _service.CollectStreakReward();
-
-        private void Hide() => gameObject.SetActive(false);
+        private void CollectStreakReward() => _service?.CollectStreakReward();
     }
 }

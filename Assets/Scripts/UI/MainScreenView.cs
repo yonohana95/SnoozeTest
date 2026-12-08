@@ -14,13 +14,16 @@ namespace SnoozeTest.UI
         [Tooltip("The Complete Task buttons, in order: task 1, task 2, task 3.")]
         [SerializeField] private List<Button> completeTaskButtons = new List<Button>();
 
-        private DailyTasksService _service;
-        private DailyTasksPopup _popup;
+        [Tooltip("The daily tasks popup prefab, created each time Open Popup is tapped.")]
+        [SerializeField] private DailyTasksPopup dailyTasksPopupPrefab;
 
-        public void Connect(DailyTasksService service, DailyTasksPopup popup)
+        private DailyTasksService _service;
+        private PopupLauncher _popups;
+
+        public void Connect(DailyTasksService service, PopupLauncher popups)
         {
             _service = service;
-            _popup = popup;
+            _popups = popups;
         }
 
         private void Awake()
@@ -39,7 +42,12 @@ namespace SnoozeTest.UI
             }
         }
 
-        private void OpenPopup() => _popup.Open();
+        /// <summary>Opens the daily tasks popup (or keeps the open one) and gives it today's tasks.</summary>
+        private void OpenPopup()
+        {
+            DailyTasksPopup popup = _popups.Show(dailyTasksPopupPrefab);
+            if (popup != null) popup.Setup(_service);
+        }
 
         private void ResetDailyTasks() => _service.Reset();
 

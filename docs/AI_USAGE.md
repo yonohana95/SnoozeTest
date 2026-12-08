@@ -22,4 +22,6 @@ One line per script: written with AI assistance, or written by hand.
 | `Assets/Scripts/UI/TaskRowView.cs` | Written with AI assistance |
 | `Assets/Scripts/UI/StreakCardView.cs` | Written with AI assistance |
 | `Assets/Scripts/UI/RewardView.cs` | Written with AI assistance |
-| `Assets/Scripts/UI/SheetSlide.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/Popups/PopupBase.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/Popups/PopupLauncher.cs` | Written with AI assistance |
+| `Assets/Scripts/UI/Popups/SheetSlide.cs` | Written with AI assistance |

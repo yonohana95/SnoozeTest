@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace SnoozeTest.UI
 {
-    /// <summary>Slides the popup's sheet up from the bottom of the screen to open it, and back down to close it.</summary>
+    /// <summary>The popup animation: slides the sheet up from the bottom of the screen to open it, and back down to close it.</summary>
     public class SheetSlide : MonoBehaviour
     {
         [Tooltip("The sheet, anchored to the bottom of the screen.")]
