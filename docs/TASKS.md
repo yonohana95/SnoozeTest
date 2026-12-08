@@ -1,0 +1,141 @@
+# SnoozeTest — Daily Tasks: build plan
+
+The brief: a Unity 6000.3.26 test project. A main screen with 5 buttons, a popup that shows 3 daily tasks
+picked at random from a list, each with a coin reward the player collects once the task is done, and a
+bonus (the "streak reward") once all 3 are collected. The list of tasks and rewards lives in one settings
+file that can be changed without touching code. Plain look is fine. A README must say how to run it and
+which scripts AI wrote.
+
+Each task below is one session. Each session ends with a commit and a push to GitHub
+(`origin` = github.com/yonohana95/SnoozeTest, branch `main`), so the next session starts from it.
+
+## Ground rules for every session
+
+- Use Unity's official skills (via `unity:using-unity`) and our kit skills named in the task.
+- Unity 6000.3.26, uGUI (Canvas) with TextMeshPro — Unity's `ui` skill picks uGUI for new game UI with no
+  existing UI; it is what "basic Unity UI" means to a reviewer.
+- Every `.cs` and asset is committed with its `.meta`. Never commit `Library/`, `Temp/`, `Logs/`,
+  `UserSettings/`, `*.csproj`, `*.sln`.
+- Game logic is plain C# with no Unity screen code in it, so it can be tested on its own. Screens only show
+  state and forward clicks.
+- Keep `docs/AI_USAGE.md` updated: one line per script, "written with AI assistance" or "written by hand".
+- Folder layout (created in Task 1, used by all):
+
+```
+Assets/_Project/
+  Scenes/            DailyTasks.unity
+  Scripts/
+    DailyTasks/      logic: config, task state, the service       -> SnoozeTest.DailyTasks.asmdef
+    UI/              main screen, popup, task row                  -> SnoozeTest.UI.asmdef
+  Config/            LiveOpsConfig.asset (the settings file)
+  Prefabs/UI/        Popup, TaskRow
+  Tests/EditMode/    logic tests                                   -> SnoozeTest.Tests.EditMode.asmdef
+docs/                TASKS.md, AI_USAGE.md
+README.md
+```
+
+---
+
+## Task 1 — Git baseline and project skeleton (do first, alone)
+
+Goal: the project is on GitHub, clean, and laid out so every later task just adds files.
+
+1. Look at the 7 uncommitted changes (Unity rewrote URP/package settings on first open and removed
+   `Assets/Editor/HubForceResolve.cs`). Confirm they come from opening the project in 6000.3.26 and commit
+   them as "Project opened in Unity 6000.3.26".
+2. Check `.gitignore` covers `*.csproj`, `*.sln`, `Logs/`, `UserSettings/` (the root `.csproj`/`.sln` are
+   currently untracked — make sure they stay out).
+3. Trim packages this test does not use (Visual Scripting, Multiplayer Center, Collab proxy, the 2D
+   animation/aseprite/psd/spriteshape/tilemap extras). Use Unity's `unity-package-management` skill.
+   Confirm the project still opens and compiles with no console errors (Unity's `unity-cli` /
+   `unity-pipeline` skills).
+4. Create the folder layout above and the three assembly definition files (`DailyTasks` has no
+   references; `UI` references `DailyTasks` + `Unity.TextMeshPro`/`UnityEngine.UI`; tests reference
+   `DailyTasks` + test framework, Editor-only).
+5. Move/rename `SampleScene` to `Assets/_Project/Scenes/DailyTasks.unity` and set it as the only scene in
+   Build Settings.
+6. Add `README.md` (stub: what it is, Unity version, how to open), `docs/AI_USAGE.md` (empty table),
+   and a short project `CLAUDE.md` pointing at this file and the ground rules.
+7. Commit in two or three small commits, push to `origin main`, confirm GitHub shows them.
+
+Done when: a fresh clone opens in 6000.3.26 with no errors and shows the empty `DailyTasks` scene.
+
+## Task 2 — The settings file (LiveOps config)
+
+Goal: one ScriptableObject that holds the task pool and the streak reward, editable in the Inspector.
+
+- `TaskDefinition` (serializable): `id` (string), `description` (string), `coinReward` (int).
+- `LiveOpsConfig : ScriptableObject` with `[CreateAssetMenu]`: `List<TaskDefinition> taskPool`,
+  `int tasksPerDay = 3`, `int streakReward`.
+- Checks in `OnValidate` that warn in the console: fewer tasks in the pool than `tasksPerDay`, empty
+  descriptions, rewards ≤ 0, duplicate ids.
+- Create `Config/LiveOpsConfig.asset` with ~8 sample tasks ("Win 3 matches — 50 coins", …) and a streak
+  reward of 200.
+- Update `docs/AI_USAGE.md`. Commit and push.
+
+## Task 3 — The daily tasks logic (plain C#, with tests)
+
+Goal: all the rules, with no screen yet, proven by tests.
+
+- `DailyTaskState`: `InProgress → Completed → Collected`.
+- `StreakState`: `Locked → Available → Collected` (Available once all 3 tasks are Collected).
+- `DailyTasksService` (plain C#, takes the config and a `System.Random` so tests can fix the dice):
+  - `Reset()` — picks 3 different tasks at random from the pool, all InProgress, streak Locked.
+  - `CompleteTask(index)`, `CollectTask(index)`, `CollectStreak()` — each returns true/false and ignores
+    wrong-order calls (collecting an unfinished task, completing twice, etc.).
+  - A `Changed` event fired after every real change, so screens redraw.
+  - Read-only list of the 3 current tasks + streak state.
+- Edit-mode tests (Unity Test Framework): 3 distinct tasks picked; reset gives new picks and clears
+  progress; each state step; wrong-order calls rejected; streak unlocks only after all 3 collected;
+  streak collect only once; pool smaller than 3 handled with a clear error.
+- Run tests from the command line (`unity-pipeline` skill), all green. Commit and push.
+
+## Task 4 — Layout on a design board (Figma) — can run alongside Tasks 2–3
+
+Goal: the owner picks the look before any screen is built.
+
+- Use our `design-board-first` skill with the Figma tools: one board with 2 simple options for
+  (a) the main screen with its 5 buttons and (b) the popup: 3 task rows (description, reward, status,
+  button that reads Collect when ready) and the streak row underneath.
+- Portrait phone layout, one clean font, one accent colour, clear difference between "in progress",
+  "ready to collect" and "collected".
+- Owner picks one. Write the chosen sizes, colours and spacing into `docs/UI_SPEC.md`. Commit and push.
+
+## Task 5 — Screens (uGUI) wired to the logic — needs Tasks 3 and 4
+
+Goal: everything in the brief works in the scene.
+
+- Use Unity's `ui-ugui` skill. Canvas with Canvas Scaler (scale with screen size, 1080×1920 reference),
+  layout groups rather than hand-placed positions, TextMeshPro text.
+- `DailyTasksBootstrap` (MonoBehaviour in the scene): holds the config reference, creates the service,
+  hands it to the screens. The only place things get wired.
+- Main screen: Open Popup, Reset Daily Tasks, Complete Task 1/2/3.
+- `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward, status; Collect button only
+  clickable when Completed; streak row shows reward and is collectable only when Available; close button.
+  Redraws on the service's `Changed` event (unsubscribes on disable).
+- Popup can stay open while main-screen buttons are pressed, or the Complete buttons stay reachable —
+  either way the popup must update live.
+- Follow `docs/UI_SPEC.md`. Run our `check-every-layout` skill (phone portrait, tall phone, tablet).
+- Play-mode run through the full flow; no console errors. Commit and push.
+
+## Task 6 — Check, README, final push
+
+Goal: ready to hand in.
+
+- Run our `validate-feature` skill: film the full flow (open, complete 3, collect 3, collect streak,
+  reset), check every frame, fix, repeat until clean, with an independent helper's look.
+- Fresh clone into a temp folder, open in 6000.3.26, play the scene: works with no errors. Delete the temp
+  clone afterwards.
+- Finish `README.md`: how to open and run, how to test each button, where the settings file is and how to
+  edit it, how to run the tests, a short note on the structure, and the AI-usage list from
+  `docs/AI_USAGE.md`.
+- Commit and push; tag `v1.0`.
+
+## Optional (only if the owner asks)
+
+- Remember progress between runs (save to a small file, reload on start).
+- Real "new day" reset based on the date.
+
+## Order
+
+Task 1 → then Tasks 2, 3 and 4 (2 and 3 in one session is fine; 4 can run in parallel) → Task 5 → Task 6.
