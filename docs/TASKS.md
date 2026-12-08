@@ -3,8 +3,7 @@
 The brief: a Unity 6000.3.26 test project. A main screen with 5 buttons, a popup that shows 3 daily tasks
 picked at random from a list, each with a reward (an amount of a reward type, such as 50 coins) the player
 collects once the task is done, and a bonus (the "streak reward") once all 3 rewards are collected. The list of tasks and rewards lives in one settings
-file that can be changed without touching code. Plain look is fine. A README must say how to run it and
-which scripts AI wrote.
+file that can be changed without touching code. Plain look is fine. A README must say how to run it.
 
 Each task below is one session. Each session builds and checks the task, then stops with everything
 uncommitted and lists the changed files; commit and push to GitHub (`origin` =
@@ -22,7 +21,6 @@ github.com/yonohana95/SnoozeTest, branch `main`) only when the owner says so.
 - Code reads as a short story of small, well-named private methods, named by what the player does
   ("collect reward"). Actions take the `DailyTask` itself, not an index.
 - Never throw errors: log one clear console line and keep a safe state.
-- Keep `docs/AI_USAGE.md` updated: one line per script, "written with AI assistance" or "written by hand".
 - Folder layout (folders sit directly under `Assets/`):
 
 ```
@@ -36,7 +34,7 @@ Assets/
   Prefabs/UI/        DailyTasksPopup, TaskRow
   Art/UI/            rounded shapes, tick, placeholder reward icon
   Tests/EditMode/    logic tests                                        -> SnoozeTest.Tests.EditMode.asmdef
-docs/                TASKS.md, AI_USAGE.md, UI_SPEC.md
+docs/                TASKS.md, UI_SPEC.md
 README.md
 ```
 
@@ -60,8 +58,7 @@ Goal: the project is on GitHub, clean, and laid out so every later task just add
    `DailyTasks` + test framework, Editor-only).
 5. Move/rename `SampleScene` to `Assets/Scenes/DailyTasks.unity` and set it as the only scene in
    Build Settings.
-6. Add `README.md` (stub: what it is, Unity version, how to open), `docs/AI_USAGE.md` (empty table),
-   and a short project `CLAUDE.md` pointing at this file and the ground rules.
+6. Add `README.md` (stub: what it is, Unity version, how to open) and a short project `CLAUDE.md` pointing at this file and the ground rules.
 7. Build and check the task, then stop with everything uncommitted and list the changed files; commit and
    push only when the owner says so.
 
@@ -80,7 +77,7 @@ Goal: one ScriptableObject that holds the task pool and the streak reward, edita
   descriptions, a missing reward type, amounts ≤ 0, duplicate ids.
 - Create `Config/LiveOpsConfig.asset` with 8 sample tasks ("Win 3 matches", …), each paying Coins, and a streak
   reward of 200 Coins.
-- Update `docs/AI_USAGE.md`. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
+- Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 3 — The daily tasks logic (plain C#, with tests)
 
@@ -142,8 +139,7 @@ Goal: ready to hand in.
 - Fresh clone into a temp folder, open in 6000.3.26, play the scene: works with no errors. Delete the temp
   clone afterwards.
 - Finish `README.md`: how to open and run, how to test each button, where the settings file is and how to
-  edit it, how to run the tests, a short note on the structure, and the AI-usage list from
-  `docs/AI_USAGE.md`.
+  edit it, how to run the tests and a short note on the structure.
 - Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Optional (only if the owner asks)

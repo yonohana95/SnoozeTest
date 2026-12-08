@@ -9,7 +9,6 @@ follows and the folder layout are in `docs/TASKS.md` — read it first.
 - uGUI (Canvas) with TextMeshPro. Game logic is plain C# with no screen code, in `SnoozeTest.DailyTasks`.
 - Commit every `.cs` and asset with its `.meta`. Never commit `Library/`, `Temp/`, `Logs/`,
   `UserSettings/`, `*.csproj`, `*.sln`.
-- Keep `docs/AI_USAGE.md` up to date: one line per script.
 - Before calling anything done: no console errors in the Editor (`unity command console status`).
 
 ## Code rules (owner)

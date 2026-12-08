@@ -62,7 +62,7 @@ Vertical stack at the **top** of the screen, centred left-to-right, 56 top paddi
 - Full sheet width, corners 28, Card fill, clips its content.
 - Left edge: 16 px wide stripe, full row height.
 - Content: padding 32 left/right (after the stripe), 24 top/bottom, 24 between left and right parts, centred vertically.
-  - Left (fills the width): description 44 Bold Text colour, always one line; a long one shrinks to fit (down to 28), 14 below it the reward line:
+  - Left (fills the width): description 44 Bold Text colour, always one line, never cut; a long one shrinks to fit (down to 18), 14 below it the reward line:
     reward icon 42×42 + "<amount> <type name>" (e.g. "50 coins") 36 Bold Accent, 14 apart.
   - Right: the state element, 260×96, corners 48.
 
