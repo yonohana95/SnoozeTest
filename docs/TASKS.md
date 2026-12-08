@@ -6,8 +6,9 @@ bonus (the "streak reward") once all 3 rewards are collected. The list of tasks 
 file that can be changed without touching code. Plain look is fine. A README must say how to run it and
 which scripts AI wrote.
 
-Each task below is one session. Each session ends with a commit and a push to GitHub
-(`origin` = github.com/yonohana95/SnoozeTest, branch `main`), so the next session starts from it.
+Each task below is one session. Each session builds and checks the task, then stops with everything
+uncommitted and lists the changed files; commit and push to GitHub (`origin` =
+github.com/yonohana95/SnoozeTest, branch `main`) only when the owner says so.
 
 ## Ground rules for every session
 
@@ -56,7 +57,8 @@ Goal: the project is on GitHub, clean, and laid out so every later task just add
    Build Settings.
 6. Add `README.md` (stub: what it is, Unity version, how to open), `docs/AI_USAGE.md` (empty table),
    and a short project `CLAUDE.md` pointing at this file and the ground rules.
-7. Commit in two or three small commits, push to `origin main`, confirm GitHub shows them.
+7. Build and check the task, then stop with everything uncommitted and list the changed files; commit and
+   push only when the owner says so.
 
 Done when: a fresh clone opens in 6000.3.26 with no errors and shows the empty `DailyTasks` scene.
 
@@ -71,7 +73,7 @@ Goal: one ScriptableObject that holds the task pool and the streak reward, edita
   descriptions, rewards ≤ 0, duplicate ids.
 - Create `Config/LiveOpsConfig.asset` with ~8 sample tasks ("Win 3 matches — 50 coins", …) and a streak
   reward of 200.
-- Update `docs/AI_USAGE.md`. Commit and push.
+- Update `docs/AI_USAGE.md`. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 3 — The daily tasks logic (plain C#, with tests)
 
@@ -88,7 +90,7 @@ Goal: all the rules, with no screen yet, proven by tests.
 - Edit-mode tests (Unity Test Framework): 3 distinct tasks picked; reset gives new picks and clears
   progress; each state step; wrong-order calls rejected; streak reward unlocks only after all 3 rewards are collected;
   streak reward collected only once; pool smaller than 3 handled with a clear error.
-- Run tests from the command line (`unity-pipeline` skill), all green. Commit and push.
+- Run tests from the command line (`unity-pipeline` skill), all green. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 4 — Layout on a design board (Figma) — can run alongside Tasks 2–3
 
@@ -99,7 +101,7 @@ Goal: the owner picks the look before any screen is built.
   button that reads Collect when ready) and the streak row underneath.
 - Portrait phone layout, one clean font, one accent colour, clear difference between "in progress",
   "reward ready to collect" and "reward collected".
-- Owner picks one. Write the chosen sizes, colours and spacing into `docs/UI_SPEC.md`. Commit and push.
+- Owner picks one. Write the chosen sizes, colours and spacing into `docs/UI_SPEC.md`. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 5 — Screens (uGUI) wired to the logic — needs Tasks 3 and 4
 
@@ -116,7 +118,7 @@ Goal: everything in the brief works in the scene.
 - Popup can stay open while main-screen buttons are pressed, or the Complete buttons stay reachable —
   either way the popup must update live.
 - Follow `docs/UI_SPEC.md`. Run our `check-every-layout` skill (phone portrait, tall phone, tablet).
-- Play-mode run through the full flow; no console errors. Commit and push.
+- Play-mode run through the full flow; no console errors. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 6 — Check, README, final push
 
@@ -129,7 +131,7 @@ Goal: ready to hand in.
 - Finish `README.md`: how to open and run, how to test each button, where the settings file is and how to
   edit it, how to run the tests, a short note on the structure, and the AI-usage list from
   `docs/AI_USAGE.md`.
-- Commit and push; tag `v1.0`.
+- Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Optional (only if the owner asks)
 

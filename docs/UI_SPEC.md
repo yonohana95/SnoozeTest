@@ -36,8 +36,8 @@ So the main screen sits at the top, the popup covers only the lower part, and th
 ## Main screen
 
 Vertical stack at the **top** of the screen, centred left-to-right, 56 top padding, 80 side padding,
-24 between items. Bottom of the Reset button at 650 from the top, so it stays above the popup (the popup measured
-993 tall on a normal phone with one two-line task, leaving a gap of about 275).
+24 between items. Bottom of the Reset button at 650 from the top, so it stays above the popup (the popup is a fixed
+1000 tall, leaving a gap of about 270).
 
 | Item                         | Size        | Corners | Look                                        | Text           |
 |------------------------------|-------------|---------|---------------------------------------------|----------------|
@@ -50,7 +50,8 @@ Vertical stack at the **top** of the screen, centred left-to-right, 56 top paddi
 ## Popup (bottom sheet)
 
 - No dark layer: the main screen above the popup stays bright and tappable. Slides up from the bottom (0.25 s).
-- Sheet: full width, anchored to the bottom, height fits its content. Top corners 56, bottom corners 0.
+- Sheet: full width, anchored to the bottom, fixed 1000 tall whatever the tasks say (owner, 2026-12-08: the
+  popup's size never depends on what is inside it). The 3 task rows share the space left equally. Top corners 56, bottom corners 0.
   Padding: 56 left/right, 24 top, 48 bottom. 24 between items, 20 between task rows. Sheet colour.
 - Order top to bottom: header → streak card → task row 1 → 2 → 3. No handle bar (owner removed it 2026-12-08).
 - Header: "Daily Tasks" 56 Bold Text colour (fills the width) + close button 88×88 round (corners 44),
@@ -61,7 +62,7 @@ Vertical stack at the **top** of the screen, centred left-to-right, 56 top paddi
 - Full sheet width, corners 28, Card fill, clips its content.
 - Left edge: 16 px wide stripe, full row height.
 - Content: padding 32 left/right (after the stripe), 24 top/bottom, 24 between left and right parts, centred vertically.
-  - Left (fills the width): description 44 Bold Text colour (wraps), 14 below it the reward line:
+  - Left (fills the width): description 44 Bold Text colour, always one line; a long one shrinks to fit (down to 28), 14 below it the reward line:
     reward icon 42×42 + "<amount> <type name>" (e.g. "50 coins") 36 Bold Accent, 14 apart.
   - Right: the state element, 260×96, corners 48.
 
