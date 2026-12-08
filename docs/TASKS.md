@@ -1,8 +1,8 @@
 # SnoozeTest — Daily Tasks: build plan
 
 The brief: a Unity 6000.3.26 test project. A main screen with 5 buttons, a popup that shows 3 daily tasks
-picked at random from a list, each with a coin reward the player collects once the task is done, and a
-bonus (the "streak reward") once all 3 rewards are collected. The list of tasks and rewards lives in one settings
+picked at random from a list, each with a reward (an amount of a reward type, such as 50 coins) the player
+collects once the task is done, and a bonus (the "streak reward") once all 3 rewards are collected. The list of tasks and rewards lives in one settings
 file that can be changed without touching code. Plain look is fine. A README must say how to run it and
 which scripts AI wrote.
 
@@ -19,19 +19,23 @@ github.com/yonohana95/SnoozeTest, branch `main`) only when the owner says so.
   `UserSettings/`, `*.csproj`, `*.sln`.
 - Game logic is plain C# with no Unity screen code in it, so it can be tested on its own. Screens only show
   state and forward clicks.
+- Code reads as a short story of small, well-named private methods, named by what the player does
+  ("collect reward"). Actions take the `DailyTask` itself, not an index.
+- Never throw errors: log one clear console line and keep a safe state.
 - Keep `docs/AI_USAGE.md` updated: one line per script, "written with AI assistance" or "written by hand".
-- Folder layout (created in Task 1, used by all):
+- Folder layout (folders sit directly under `Assets/`):
 
 ```
 Assets/
   Scenes/            DailyTasks.unity
   Scripts/
-    DailyTasks/      logic: config, task state, the service       -> SnoozeTest.DailyTasks.asmdef
-    UI/              main screen, popup, task row                  -> SnoozeTest.UI.asmdef
-  Config/            LiveOpsConfig.asset (the settings file)
-  Prefabs/UI/        Popup, TaskRow
-  Tests/EditMode/    logic tests                                   -> SnoozeTest.Tests.EditMode.asmdef
-docs/                TASKS.md, AI_USAGE.md
+    DailyTasks/      logic: settings, rewards, task state, the service  -> SnoozeTest.DailyTasks.asmdef
+    UI/              main screen, popup, task row, streak card          -> SnoozeTest.UI.asmdef
+  Config/            LiveOpsConfig.asset (the settings file), RewardTypes/Coins.asset
+  Prefabs/UI/        DailyTasksPopup, TaskRow
+  Art/UI/            rounded shapes, tick, placeholder reward icon
+  Tests/EditMode/    logic tests                                        -> SnoozeTest.Tests.EditMode.asmdef
+docs/                TASKS.md, AI_USAGE.md, UI_SPEC.md
 README.md
 ```
 
@@ -66,13 +70,15 @@ Done when: a fresh clone opens in 6000.3.26 with no errors and shows the empty `
 
 Goal: one ScriptableObject that holds the task pool and the streak reward, editable in the Inspector.
 
-- `TaskDefinition` (serializable): `id` (string), `description` (string), `coinReward` (int).
+- `RewardType : ScriptableObject` (display name, optional icon), one asset per kind; `Config/RewardTypes/Coins.asset`.
+- `Reward` (serializable): a `RewardType` plus an amount.
+- `TaskDefinition` (serializable): `id` (string), `description` (string), `reward` (`Reward`).
 - `LiveOpsConfig : ScriptableObject` with `[CreateAssetMenu]`: `List<TaskDefinition> taskPool`,
-  `int tasksPerDay = 3`, `int streakReward`.
+  `int tasksPerDay = 3`, `Reward streakReward`.
 - Checks in `OnValidate` that warn in the console: fewer tasks in the pool than `tasksPerDay`, empty
-  descriptions, rewards ≤ 0, duplicate ids.
-- Create `Config/LiveOpsConfig.asset` with ~8 sample tasks ("Win 3 matches — 50 coins", …) and a streak
-  reward of 200.
+  descriptions, a missing reward type, amounts ≤ 0, duplicate ids.
+- Create `Config/LiveOpsConfig.asset` with 8 sample tasks ("Win 3 matches", …), each paying Coins, and a streak
+  reward of 200 Coins.
 - Update `docs/AI_USAGE.md`. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 3 — The daily tasks logic (plain C#, with tests)
@@ -83,13 +89,15 @@ Goal: all the rules, with no screen yet, proven by tests.
 - `StreakState`: `Locked → RewardAvailable → RewardCollected` (RewardAvailable once all 3 task rewards are collected).
 - `DailyTasksService` (plain C#, takes the config and a `System.Random` so tests can fix the dice):
   - `Reset()` — picks 3 different tasks at random from the pool, all InProgress, streak Locked.
-  - `CompleteTask(task)`, `CollectReward(task)`, `CollectStreakReward()` — each returns true/false and ignores
-    wrong-order calls (collecting the reward of an unfinished task, completing twice, etc.).
+  - `CompleteTask(DailyTask)`, `CollectReward(DailyTask)`, `CollectStreakReward()` — each returns true/false and
+    ignores wrong-order calls (collecting the reward of an unfinished task, completing twice, etc.).
   - A `Changed` event fired after every real change, so screens redraw.
-  - Read-only list of the 3 current tasks + streak state.
+  - Read-only list of the 3 current tasks, how many of their rewards are collected, the streak state and the
+    streak reward.
 - Edit-mode tests (Unity Test Framework): 3 distinct tasks picked; reset gives new picks and clears
   progress; each state step; wrong-order calls rejected; streak reward unlocks only after all 3 rewards are collected;
-  streak reward collected only once; pool smaller than 3 handled with a clear error.
+  streak reward collected only once; pool smaller than 3 picks what it has with one clear console warning
+  (no thrown error).
 - Run tests from the command line (`unity-pipeline` skill), all green. Build and check the task, then stop with everything uncommitted and list the changed files; commit and push only when the owner says so.
 
 ## Task 4 — Layout on a design board (Figma) — can run alongside Tasks 2–3
@@ -112,7 +120,7 @@ Goal: everything in the brief works in the scene.
 - `DailyTasksBootstrap` (MonoBehaviour in the scene): holds the config reference, creates the service,
   hands it to the screens. The only place things get wired.
 - Main screen: Open Popup, Reset Daily Tasks, Complete Task 1/2/3.
-- `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward, status; Collect button only
+- `DailyTasksPopup` + `TaskRowView` prefab: shows description, reward (amount + type name), status; Collect button only
   clickable when Completed; streak row shows reward and is collectable only when RewardAvailable; close button.
   Redraws on the service's `Changed` event (unsubscribes on disable).
 - Popup can stay open while main-screen buttons are pressed, or the Complete buttons stay reachable —
